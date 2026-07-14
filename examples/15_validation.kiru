@@ -1,0 +1,153 @@
+// Example 15: Validation and Preconditions
+
+DEF validate_email {
+  INPUT: (email:STRING)
+  OUTPUT: RESULT[STRING, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      GT(STR.LENGTH(email), 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="empty_email", message="Email cannot be empty"))
+    ),
+    VALIDATE(
+      contains_at_sign(email),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_email", message="Email must contain @"))
+    ),
+    SET(parts = STR.SPLIT(email, "@")),
+    VALIDATE(
+      EQ(LIST.LENGTH(parts), 2),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_email_format", message="Email must have exactly one @"))
+    ),
+    RETURN RESULT.OK(email)
+  ]
+}
+
+DEF contains_at_sign {
+  INPUT: (s:STRING)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(chars = STR.SPLIT(s, "")),
+    SET(at_signs = LIST.FILTER(chars, (c) -> EQ(c, "@"))),
+    RETURN GT(LIST.LENGTH(at_signs), 0)
+  ]
+}
+
+DEF validate_age {
+  INPUT: (age:INT)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      GTE(age, 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="negative_age", message="Age cannot be negative"))
+    ),
+    VALIDATE(
+      LTE(age, 150),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="age_too_high", message="Age cannot exceed 150"))
+    ),
+    RETURN RESULT.OK(age)
+  ]
+}
+
+DEF validate_password {
+  INPUT: (password:STRING)
+  OUTPUT: RESULT[STRING, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = STR.LENGTH(password)),
+    VALIDATE(
+      GTE(length, 8),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="password_too_short", message="Password must be at least 8 characters"))
+    ),
+    VALIDATE(
+      LTE(length, 128),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="password_too_long", message="Password cannot exceed 128 characters"))
+    ),
+    RETURN RESULT.OK(password)
+  ]
+}
+
+DEF validate_username {
+  INPUT: (username:STRING)
+  OUTPUT: RESULT[STRING, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = STR.LENGTH(username)),
+    VALIDATE(
+      GTE(length, 3),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="username_too_short", message="Username must be at least 3 characters"))
+    ),
+    VALIDATE(
+      LTE(length, 32),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="username_too_long", message="Username cannot exceed 32 characters"))
+    ),
+    VALIDATE(
+      is_alphanumeric(username),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_username", message="Username must be alphanumeric"))
+    ),
+    RETURN RESULT.OK(username)
+  ]
+}
+
+DEF is_alphanumeric {
+  INPUT: (s:STRING)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(chars = STR.SPLIT(s, "")),
+    SET(valid_chars = LIST.FILTER(chars, (c) -> 
+      OR(
+        AND(GTE(c, "a"), LTE(c, "z")),
+        OR(
+          AND(GTE(c, "A"), LTE(c, "Z")),
+          AND(GTE(c, "0"), LTE(c, "9"))
+        )
+      )
+    )),
+    RETURN EQ(LIST.LENGTH(valid_chars), LIST.LENGTH(chars))
+  ]
+}
+
+DEF validate_positive_number {
+  INPUT: (n:INT)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      GT(n, 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="not_positive", message="Number must be positive"))
+    ),
+    RETURN RESULT.OK(n)
+  ]
+}
+
+DEF validate_non_empty_list {
+  INPUT: (list:LIST[INT])
+  OUTPUT: RESULT[LIST[INT], ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      GT(LIST.LENGTH(list), 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="empty_list", message="List cannot be empty"))
+    ),
+    RETURN RESULT.OK(list)
+  ]
+}
+
+DEF validate_range {
+  INPUT: (value:INT, min:INT, max:INT)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      GTE(value, min),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="below_minimum", message="Value below minimum"))
+    ),
+    VALIDATE(
+      LTE(value, max),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="above_maximum", message="Value above maximum"))
+    ),
+    RETURN RESULT.OK(value)
+  ]
+}

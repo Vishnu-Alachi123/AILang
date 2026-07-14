@@ -1,0 +1,125 @@
+// Example 6: OPTIONAL Type Handling
+
+DEF find_first_positive {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: OPTIONAL[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(positives = LIST.FILTER(numbers, (n) -> GT(n, 0))),
+    RETURN LIST.GET(positives, 0)
+  ]
+}
+
+DEF unwrap_or {
+  INPUT: (opt:OPTIONAL[INT], default:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN value,
+      CASE(OPTIONAL.NONE): RETURN default
+    ])
+  ]
+}
+
+DEF map_optional {
+  INPUT: (opt:OPTIONAL[INT], func:FUNC[INT, INT])
+  OUTPUT: OPTIONAL[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN OPTIONAL.SOME(func(value)),
+      CASE(OPTIONAL.NONE): RETURN OPTIONAL.NONE
+    ])
+  ]
+}
+
+DEF filter_optional {
+  INPUT: (opt:OPTIONAL[INT], predicate:FUNC[INT, BOOL])
+  OUTPUT: OPTIONAL[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(value)):
+        IF(predicate(value),
+          THEN: RETURN OPTIONAL.SOME(value),
+          ELSE: RETURN OPTIONAL.NONE
+        ),
+      CASE(OPTIONAL.NONE): RETURN OPTIONAL.NONE
+    ])
+  ]
+}
+
+DEF chain_optional {
+  INPUT: (opt:OPTIONAL[INT], func:FUNC[INT, OPTIONAL[INT]])
+  OUTPUT: OPTIONAL[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN func(value),
+      CASE(OPTIONAL.NONE): RETURN OPTIONAL.NONE
+    ])
+  ]
+}
+
+DEF find_in_map {
+  INPUT: (map:MAP[STRING, INT], key:STRING)
+  OUTPUT: OPTIONAL[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN MAP.GET(map, key)
+  ]
+}
+
+DEF get_or_compute {
+  INPUT: (map:MAP[STRING, INT], key:STRING, compute:FUNC[STRING, INT])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(value_opt = MAP.GET(map, key)),
+    MATCH(value_opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN value,
+      CASE(OPTIONAL.NONE): RETURN compute(key)
+    ])
+  ]
+}
+
+DEF combine_optionals {
+  INPUT: (opt1:OPTIONAL[INT], opt2:OPTIONAL[INT])
+  OUTPUT: OPTIONAL[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt1, [
+      CASE(OPTIONAL.SOME(v1)):
+        MATCH(opt2, [
+          CASE(OPTIONAL.SOME(v2)): RETURN OPTIONAL.SOME(ADD(v1, v2)),
+          CASE(OPTIONAL.NONE): RETURN OPTIONAL.NONE
+        ]),
+      CASE(OPTIONAL.NONE): RETURN OPTIONAL.NONE
+    ])
+  ]
+}
+
+DEF is_some {
+  INPUT: (opt:OPTIONAL[INT])
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN TRUE,
+      CASE(OPTIONAL.NONE): RETURN FALSE
+    ])
+  ]
+}
+
+DEF optional_to_result {
+  INPUT: (opt:OPTIONAL[INT], error_msg:STRING)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN RESULT.OK(value),
+      CASE(OPTIONAL.NONE): RETURN RESULT.ERR(ERROR(code="none_value", message=error_msg))
+    ])
+  ]
+}

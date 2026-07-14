@@ -1,0 +1,165 @@
+// Example 10: Generic Functions
+
+DEF identity[TYPE[T]] {
+  INPUT: (value:T)
+  OUTPUT: T
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN value
+  ]
+}
+
+DEF first[TYPE[T]] {
+  INPUT: (list:LIST[T])
+  OUTPUT: OPTIONAL[T]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.GET(list, 0)
+  ]
+}
+
+DEF last[TYPE[T]] {
+  INPUT: (list:LIST[T])
+  OUTPUT: OPTIONAL[T]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = LIST.LENGTH(list)),
+    IF(EQ(length, 0),
+      THEN: RETURN OPTIONAL.NONE,
+      ELSE: RETURN LIST.GET(list, SUB(length, 1))
+    )
+  ]
+}
+
+DEF map_generic[TYPE[T], TYPE[U]] {
+  INPUT: (list:LIST[T], func:FUNC[T, U])
+  OUTPUT: LIST[U]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.MAP(list, func)
+  ]
+}
+
+DEF filter_generic[TYPE[T]] {
+  INPUT: (list:LIST[T], predicate:FUNC[T, BOOL])
+  OUTPUT: LIST[T]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.FILTER(list, predicate)
+  ]
+}
+
+DEF reduce_generic[TYPE[T], TYPE[U]] {
+  INPUT: (list:LIST[T], initial:U, func:FUNC[TUPLE[U, T], U])
+  OUTPUT: U
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.REDUCE(list, initial, func)
+  ]
+}
+
+DEF swap[TYPE[T], TYPE[U]] {
+  INPUT: (tuple:TUPLE[T, U])
+  OUTPUT: TUPLE[U, T]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(tuple, [
+      CASE(TUPLE(first, second)): RETURN TUPLE(second, first)
+    ])
+  ]
+}
+
+DEF option_map[TYPE[T], TYPE[U]] {
+  INPUT: (opt:OPTIONAL[T], func:FUNC[T, U])
+  OUTPUT: OPTIONAL[U]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN OPTIONAL.SOME(func(value)),
+      CASE(OPTIONAL.NONE): RETURN OPTIONAL.NONE
+    ])
+  ]
+}
+
+DEF result_map[TYPE[T], TYPE[U], TYPE[E]] {
+  INPUT: (result:RESULT[T, E], func:FUNC[T, U])
+  OUTPUT: RESULT[U, E]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(result, [
+      CASE(RESULT.OK(value)): RETURN RESULT.OK(func(value)),
+      CASE(RESULT.ERR(error)): RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF pair[TYPE[T], TYPE[U]] {
+  INPUT: (first:T, second:U)
+  OUTPUT: TUPLE[T, U]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN TUPLE(first, second)
+  ]
+}
+
+DEF replicate[TYPE[T]] {
+  INPUT: (value:T, count:INT)
+  OUTPUT: LIST[T]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = []),
+    REPEAT(count, BODY: [
+      UPDATE(result = LIST.APPEND(result, value))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF flatten[TYPE[T]] {
+  INPUT: (nested:LIST[LIST[T]])
+  OUTPUT: LIST[T]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.REDUCE(nested, [], (acc, inner_list) ->
+      LIST.REDUCE(inner_list, acc, (acc2, item) -> LIST.APPEND(acc2, item))
+    )
+  ]
+}
+
+DEF zip[TYPE[T], TYPE[U]] {
+  INPUT: (list1:LIST[T], list2:LIST[U])
+  OUTPUT: LIST[TUPLE[T, U]]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = []),
+    SET_MUT(index = 0),
+    SET(len1 = LIST.LENGTH(list1)),
+    SET(len2 = LIST.LENGTH(list2)),
+    SET(min_len = IF(LT(len1, len2), THEN: len1, ELSE: len2)),
+    WHILE(LT(index, min_len), BODY: [
+      SET(item1_opt = LIST.GET(list1, index)),
+      SET(item2_opt = LIST.GET(list2, index)),
+      MATCH(item1_opt, [
+        CASE(OPTIONAL.SOME(item1)):
+          MATCH(item2_opt, [
+            CASE(OPTIONAL.SOME(item2)):
+              UPDATE(result = LIST.APPEND(result, TUPLE(item1, item2))),
+            DEFAULT: NULL
+          ]),
+        DEFAULT: NULL
+      ]),
+      UPDATE(index = ADD(index, 1))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF find[TYPE[T]] {
+  INPUT: (list:LIST[T], predicate:FUNC[T, BOOL])
+  OUTPUT: OPTIONAL[T]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(filtered = LIST.FILTER(list, predicate)),
+    RETURN LIST.GET(filtered, 0)
+  ]
+}

@@ -1,0 +1,157 @@
+// Example 7: Loop Constructs
+
+DEF print_numbers {
+  INPUT: (n:INT)
+  OUTPUT: NULL
+  SIDE_EFFECTS: [IO.WRITE]
+  STEPS: [
+    REPEAT(n, BODY: [
+      IO.PRINTLN(STRING.FROM_INT(n))
+    ]),
+    RETURN NULL
+  ]
+}
+
+DEF sum_list {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(total = 0),
+    FOR_EACH(num IN numbers, BODY: [
+      UPDATE(total = ADD(total, num))
+    ]),
+    RETURN total
+  ]
+}
+
+DEF count_positives {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(count = 0),
+    FOR_EACH(num IN numbers, BODY: [
+      IF(GT(num, 0),
+        THEN: UPDATE(count = ADD(count, 1)),
+        ELSE: NULL
+      )
+    ]),
+    RETURN count
+  ]
+}
+
+DEF factorial {
+  INPUT: (n:INT[0..20])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(EQ(n, 0),
+      THEN: RETURN 1,
+      ELSE: NULL
+    ),
+    SET_MUT(result = 1),
+    SET_MUT(i = 1),
+    WHILE(LTE(i, n), BODY: [
+      UPDATE(result = MUL(result, i)),
+      UPDATE(i = ADD(i, 1))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF find_first_even {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: OPTIONAL[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(found = OPTIONAL.NONE),
+    SET_MUT(index = 0),
+    SET(length = LIST.LENGTH(numbers)),
+    WHILE(AND(LT(index, length), NOT(is_some(found))), BODY: [
+      SET(num_opt = LIST.GET(numbers, index)),
+      MATCH(num_opt, [
+        CASE(OPTIONAL.SOME(num)):
+          IF(EQ(MOD(num, 2), 0),
+            THEN: UPDATE(found = OPTIONAL.SOME(num)),
+            ELSE: NULL
+          ),
+        DEFAULT: NULL
+      ]),
+      UPDATE(index = ADD(index, 1))
+    ]),
+    RETURN found
+  ]
+}
+
+DEF is_some {
+  INPUT: (opt:OPTIONAL[INT])
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(v)): RETURN TRUE,
+      CASE(OPTIONAL.NONE): RETURN FALSE
+    ])
+  ]
+}
+
+DEF build_range {
+  INPUT: (start:INT, end:INT)
+  OUTPUT: LIST[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = []),
+    SET_MUT(current = start),
+    WHILE(LT(current, end), BODY: [
+      UPDATE(result = LIST.APPEND(result, current)),
+      UPDATE(current = ADD(current, 1))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF repeat_string {
+  INPUT: (s:STRING, times:INT)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = ""),
+    REPEAT(times, BODY: [
+      UPDATE(result = STR.CONCAT(result, s))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF all_positive {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(all_pos = TRUE),
+    FOR_EACH(num IN numbers, BODY: [
+      IF(LTE(num, 0),
+        THEN: UPDATE(all_pos = FALSE),
+        ELSE: NULL
+      )
+    ]),
+    RETURN all_pos
+  ]
+}
+
+DEF collect_evens {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: LIST[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(evens = []),
+    FOR_EACH(num IN numbers, BODY: [
+      IF(EQ(MOD(num, 2), 0),
+        THEN: UPDATE(evens = LIST.APPEND(evens, num)),
+        ELSE: NULL
+      )
+    ]),
+    RETURN evens
+  ]
+}

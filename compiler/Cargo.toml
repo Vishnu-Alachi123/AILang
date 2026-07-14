@@ -1,0 +1,54 @@
+[package]
+name = "kiru-compiler"
+version = "0.1.0"
+edition = "2021"
+authors = ["KIRU-LANG Team"]
+description = "Compiler for KIRU-LANG, an AI-optimized programming language"
+license = "MIT"
+
+[dependencies]
+# LLVM bindings for code generation
+inkwell = { version = "0.4", features = ["llvm17-0"] }
+
+# CLI argument parsing
+clap = { version = "4.5", features = ["derive"] }
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Fast lexer generation
+logos = "0.14"
+
+# Beautiful error reporting
+codespan-reporting = "0.11"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Unicode handling
+unicode-xid = "0.2"
+
+[dev-dependencies]
+# Benchmarking
+criterion = "0.5"
+
+# Better test assertions
+pretty_assertions = "1.4"
+
+# Temporary directory for tests
+tempfile = "3.10"
+
+[[bin]]
+name = "kiruc"
+path = "src/main.rs"
+
+[lib]
+name = "kiru_compiler"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

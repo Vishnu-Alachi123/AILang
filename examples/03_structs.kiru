@@ -1,0 +1,123 @@
+// Example 3: Struct Definitions and Usage
+
+STRUCT Point {
+  x: FLOAT,
+  y: FLOAT
+}
+
+STRUCT Rectangle {
+  top_left: Point,
+  width: FLOAT,
+  height: FLOAT
+}
+
+STRUCT Person {
+  name: STRING,
+  age: INT[0..150],
+  email: STRING
+}
+
+DEF create_point {
+  INPUT: (x:FLOAT, y:FLOAT)
+  OUTPUT: Point
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN Point{x: x, y: y}
+  ]
+}
+
+DEF distance_from_origin {
+  INPUT: (p:Point)
+  OUTPUT: FLOAT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(p, [
+      CASE(Point{x: px, y: py}): 
+        RETURN POW(ADD(POW(px, 2), POW(py, 2)), 0.5)
+    ])
+  ]
+}
+
+DEF translate_point {
+  INPUT: (p:Point, dx:FLOAT, dy:FLOAT)
+  OUTPUT: Point
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(p, [
+      CASE(Point{x: px, y: py}):
+        RETURN Point{x: ADD(px, dx), y: ADD(py, dy)}
+    ])
+  ]
+}
+
+DEF rectangle_area {
+  INPUT: (r:Rectangle)
+  OUTPUT: FLOAT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(r, [
+      CASE(Rectangle{top_left: tl, width: w, height: h}):
+        RETURN MUL(w, h)
+    ])
+  ]
+}
+
+DEF create_person {
+  INPUT: (name:STRING, age:INT, email:STRING)
+  OUTPUT: RESULT[Person, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      AND(GT(age, 0), LTE(age, 150)),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_age", message="Age must be between 0 and 150"))
+    ),
+    VALIDATE(
+      GT(STR.LENGTH(name), 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_name", message="Name cannot be empty"))
+    ),
+    VALIDATE(
+      contains_at_sign(email),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_email", message="Email must contain @"))
+    ),
+    RETURN RESULT.OK(Person{name: name, age: age, email: email})
+  ]
+}
+
+DEF contains_at_sign {
+  INPUT: (s:STRING)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(chars = STR.SPLIT(s, "")),
+    SET(at_signs = LIST.FILTER(chars, (c) -> EQ(c, "@"))),
+    RETURN GT(LIST.LENGTH(at_signs), 0)
+  ]
+}
+
+DEF is_adult {
+  INPUT: (p:Person)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(p, [
+      CASE(Person{name: n, age: a, email: e}):
+        RETURN GTE(a, 18)
+    ])
+  ]
+}
+
+DEF update_email {
+  INPUT: (p:Person, new_email:STRING)
+  OUTPUT: RESULT[Person, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      contains_at_sign(new_email),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_email", message="Email must contain @"))
+    ),
+    MATCH(p, [
+      CASE(Person{name: n, age: a, email: old_e}):
+        RETURN RESULT.OK(Person{name: n, age: a, email: new_email})
+    ])
+  ]
+}

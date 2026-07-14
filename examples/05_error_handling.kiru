@@ -1,0 +1,128 @@
+// Example 5: Error Handling with RESULT
+
+DEF parse_int {
+  INPUT: (s:STRING)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN INT.FROM_STRING(s)
+  ]
+}
+
+DEF divide_safe {
+  INPUT: (a:INT, b:INT)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(EQ(b, 0),
+      THEN: RETURN RESULT.ERR(ERROR(code="division_by_zero", message="Cannot divide by zero")),
+      ELSE: RETURN RESULT.OK(DIV(a, b))
+    )
+  ]
+}
+
+DEF parse_and_divide {
+  INPUT: (num_str:STRING, denom_str:STRING)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(num_result = parse_int(num_str)),
+    SET(num = TRY(num_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    
+    SET(denom_result = parse_int(denom_str)),
+    SET(denom = TRY(denom_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    
+    SET(div_result = divide_safe(num, denom)),
+    RETURN div_result
+  ]
+}
+
+DEF get_list_element {
+  INPUT: (list:LIST[INT], index:INT)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(element_opt = LIST.GET(list, index)),
+    MATCH(element_opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN RESULT.OK(value),
+      CASE(OPTIONAL.NONE): RETURN RESULT.ERR(ERROR(code="index_out_of_bounds", message="Index out of bounds"))
+    ])
+  ]
+}
+
+DEF validate_age {
+  INPUT: (age:INT)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(LT(age, 0),
+      THEN: RETURN RESULT.ERR(ERROR(code="negative_age", message="Age cannot be negative")),
+      ELSE: NULL
+    ),
+    IF(GT(age, 150),
+      THEN: RETURN RESULT.ERR(ERROR(code="age_too_high", message="Age cannot exceed 150")),
+      ELSE: NULL
+    ),
+    RETURN RESULT.OK(age)
+  ]
+}
+
+DEF chain_validations {
+  INPUT: (age_str:STRING)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(parse_result = parse_int(age_str)),
+    SET(age = TRY(parse_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    
+    SET(validate_result = validate_age(age)),
+    RETURN validate_result
+  ]
+}
+
+DEF map_result {
+  INPUT: (result:RESULT[INT, ERROR], func:FUNC[INT, INT])
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(result, [
+      CASE(RESULT.OK(value)): RETURN RESULT.OK(func(value)),
+      CASE(RESULT.ERR(error)): RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF unwrap_or_default {
+  INPUT: (result:RESULT[INT, ERROR], default:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(result, [
+      CASE(RESULT.OK(value)): RETURN value,
+      CASE(RESULT.ERR(error)): RETURN default
+    ])
+  ]
+}
+
+DEF combine_results {
+  INPUT: (r1:RESULT[INT, ERROR], r2:RESULT[INT, ERROR])
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(v1 = TRY(r1, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    SET(v2 = TRY(r2, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    RETURN RESULT.OK(ADD(v1, v2))
+  ]
+}
+
+DEF safe_sqrt {
+  INPUT: (x:FLOAT)
+  OUTPUT: RESULT[FLOAT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(LT(x, 0.0),
+      THEN: RETURN RESULT.ERR(ERROR(code="negative_sqrt", message="Cannot take square root of negative number")),
+      ELSE: RETURN RESULT.OK(POW(x, 0.5))
+    )
+  ]
+}

@@ -1,0 +1,99 @@
+// Example 2: String Manipulation
+
+DEF concat_strings {
+  INPUT: (s1:STRING, s2:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN STR.CONCAT(s1, s2)
+  ]
+}
+
+DEF string_length {
+  INPUT: (s:STRING)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN STR.LENGTH(s)
+  ]
+}
+
+DEF reverse_string {
+  INPUT: (s:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(chars = STR.SPLIT(s, "")),
+    SET(reversed = LIST.REDUCE(chars, [], (acc, char) -> LIST.APPEND([char], acc))),
+    RETURN STR.JOIN(reversed, "")
+  ]
+}
+
+DEF split_by_comma {
+  INPUT: (s:STRING)
+  OUTPUT: LIST[STRING]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN STR.SPLIT(s, ",")
+  ]
+}
+
+DEF trim_whitespace {
+  INPUT: (s:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(parts = STR.SPLIT(s, " ")),
+    SET(non_empty = LIST.FILTER(parts, (part) -> GT(STR.LENGTH(part), 0))),
+    RETURN STR.JOIN(non_empty, " ")
+  ]
+}
+
+DEF contains_substring {
+  INPUT: (haystack:STRING, needle:STRING)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(haystack_len = STR.LENGTH(haystack)),
+    SET(needle_len = STR.LENGTH(needle)),
+    IF(GT(needle_len, haystack_len),
+      THEN: RETURN FALSE,
+      ELSE: NULL
+    ),
+    SET(max_start = SUB(haystack_len, needle_len)),
+    RETURN check_positions(haystack, needle, 0, max_start)
+  ]
+}
+
+DEF check_positions {
+  INPUT: (haystack:STRING, needle:STRING, current:INT, max:INT)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(GT(current, max),
+      THEN: RETURN FALSE,
+      ELSE: NULL
+    ),
+    SET(needle_len = STR.LENGTH(needle)),
+    SET(substring = STR.SLICE(haystack, current, ADD(current, needle_len))),
+    IF(EQ(substring, needle),
+      THEN: RETURN TRUE,
+      ELSE: RETURN check_positions(haystack, needle, ADD(current, 1), max)
+    )
+  ]
+}
+
+DEF uppercase_first_letter {
+  INPUT: (s:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(EQ(STR.LENGTH(s), 0),
+      THEN: RETURN s,
+      ELSE: NULL
+    ),
+    SET(first = STR.SLICE(s, 0, 1)),
+    SET(rest = STR.SLICE(s, 1, STR.LENGTH(s))),
+    RETURN STR.CONCAT(first, rest)
+  ]
+}

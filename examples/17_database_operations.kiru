@@ -1,0 +1,194 @@
+// Example 17: Database Operations
+
+STRUCT User {
+  id: UUID,
+  name: STRING,
+  email: STRING,
+  age: INT,
+  created_at: INT
+}
+
+DEF create_user {
+  INPUT: (name:STRING, email:STRING, age:INT)
+  OUTPUT: RESULT[UUID, ERROR]
+  SIDE_EFFECTS: [DB.WRITE, TIME]
+  STEPS: [
+    VALIDATE(
+      GT(STR.LENGTH(name), 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_name", message="Name cannot be empty"))
+    ),
+    VALIDATE(
+      AND(GTE(age, 0), LTE(age, 150)),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_age", message="Age must be between 0 and 150"))
+    ),
+    SET(user_id = UUID.GENERATE()),
+    SET(timestamp = TIME.NOW()),
+    SET(insert_result = DB.INSERT(
+      table="users",
+      data={
+        id: user_id,
+        name: name,
+        email: email,
+        age: age,
+        created_at: timestamp
+      }
+    )),
+    MATCH(insert_result, [
+      CASE(RESULT.OK(null)): RETURN RESULT.OK(user_id),
+      CASE(RESULT.ERR(error)): RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF get_user_by_id {
+  INPUT: (user_id:UUID)
+  OUTPUT: RESULT[OPTIONAL[User], ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(query_result = DB.QUERY(
+      table="users",
+      where={id: user_id}
+    )),
+    MATCH(query_result, [
+      CASE(RESULT.OK(rows)):
+        SET(first_row = LIST.GET(rows, 0)),
+        MATCH(first_row, [
+          CASE(OPTIONAL.SOME(row)):
+            RETURN RESULT.OK(OPTIONAL.SOME(row_to_user(row))),
+          CASE(OPTIONAL.NONE):
+            RETURN RESULT.OK(OPTIONAL.NONE)
+        ]),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF row_to_user {
+  INPUT: (row:MAP[STRING, STRING])
+  OUTPUT: User
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(id_str = MAP.GET(row, "id")),
+    SET(name = MAP.GET(row, "name")),
+    SET(email = MAP.GET(row, "email")),
+    SET(age_str = MAP.GET(row, "age")),
+    SET(created_str = MAP.GET(row, "created_at")),
+    RETURN User{
+      id: UUID.FROM_STRING(unwrap_or(id_str, "")),
+      name: unwrap_or(name, ""),
+      email: unwrap_or(email, ""),
+      age: INT.FROM_STRING(unwrap_or(age_str, "0")),
+      created_at: INT.FROM_STRING(unwrap_or(created_str, "0"))
+    }
+  ]
+}
+
+DEF unwrap_or {
+  INPUT: (opt:OPTIONAL[STRING], default:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN value,
+      CASE(OPTIONAL.NONE): RETURN default
+    ])
+  ]
+}
+
+DEF update_user_email {
+  INPUT: (user_id:UUID, new_email:STRING)
+  OUTPUT: RESULT[NULL, ERROR]
+  SIDE_EFFECTS: [DB.WRITE]
+  STEPS: [
+    VALIDATE(
+      GT(STR.LENGTH(new_email), 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="invalid_email", message="Email cannot be empty"))
+    ),
+    RETURN DB.UPDATE(
+      table="users",
+      where={id: user_id},
+      data={email: new_email}
+    )
+  ]
+}
+
+DEF delete_user {
+  INPUT: (user_id:UUID)
+  OUTPUT: RESULT[NULL, ERROR]
+  SIDE_EFFECTS: [DB.WRITE]
+  STEPS: [
+    RETURN DB.DELETE(
+      table="users",
+      where={id: user_id}
+    )
+  ]
+}
+
+DEF list_all_users {
+  INPUT: ()
+  OUTPUT: RESULT[LIST[User], ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(query_result = DB.QUERY(
+      table="users",
+      where={}
+    )),
+    MATCH(query_result, [
+      CASE(RESULT.OK(rows)):
+        SET(users = LIST.MAP(rows, (row) -> row_to_user(row))),
+        RETURN RESULT.OK(users),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF find_users_by_age_range {
+  INPUT: (min_age:INT, max_age:INT)
+  OUTPUT: RESULT[LIST[User], ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(query_result = DB.QUERY_RANGE(
+      table="users",
+      field="age",
+      min=min_age,
+      max=max_age
+    )),
+    MATCH(query_result, [
+      CASE(RESULT.OK(rows)):
+        SET(users = LIST.MAP(rows, (row) -> row_to_user(row))),
+        RETURN RESULT.OK(users),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF count_users {
+  INPUT: ()
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(query_result = DB.COUNT(table="users")),
+    RETURN query_result
+  ]
+}
+
+DEF user_exists {
+  INPUT: (user_id:UUID)
+  OUTPUT: RESULT[BOOL, ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(user_result = get_user_by_id(user_id)),
+    MATCH(user_result, [
+      CASE(RESULT.OK(user_opt)):
+        MATCH(user_opt, [
+          CASE(OPTIONAL.SOME(user)): RETURN RESULT.OK(TRUE),
+          CASE(OPTIONAL.NONE): RETURN RESULT.OK(FALSE)
+        ]),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}

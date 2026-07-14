@@ -1,0 +1,113 @@
+// Example 13: Async Operations with PROMISE
+
+DEF fetch_user_data {
+  INPUT: (user_id:UUID)
+  OUTPUT: PROMISE[RESULT[STRING, ERROR]]
+  SIDE_EFFECTS: [NET.READ]
+  STEPS: [
+    SET(url = STR.CONCAT("https://api.example.com/users/", UUID.TO_STRING(user_id))),
+    RETURN HTTP.GET(url)
+  ]
+}
+
+DEF fetch_and_parse {
+  INPUT: (user_id:UUID)
+  OUTPUT: PROMISE[RESULT[INT, ERROR]]
+  SIDE_EFFECTS: [NET.READ]
+  STEPS: [
+    SET(data_promise = fetch_user_data(user_id)),
+    SET(data_result = AWAIT(data_promise)),
+    MATCH(data_result, [
+      CASE(RESULT.OK(data)): 
+        RETURN PROMISE.RESOLVE(INT.FROM_STRING(data)),
+      CASE(RESULT.ERR(error)):
+        RETURN PROMISE.RESOLVE(RESULT.ERR(error))
+    ])
+  ]
+}
+
+DEF parallel_fetch {
+  INPUT: (user_ids:LIST[UUID])
+  OUTPUT: PROMISE[LIST[RESULT[STRING, ERROR]]]
+  SIDE_EFFECTS: [NET.READ]
+  STEPS: [
+    SET(promises = LIST.MAP(user_ids, (id) -> fetch_user_data(id))),
+    RETURN PROMISE.ALL(promises)
+  ]
+}
+
+DEF fetch_with_timeout {
+  INPUT: (user_id:UUID, timeout_ms:INT)
+  OUTPUT: PROMISE[RESULT[STRING, ERROR]]
+  SIDE_EFFECTS: [NET.READ, TIME]
+  STEPS: [
+    SET(fetch_promise = fetch_user_data(user_id)),
+    SET(timeout_promise = PROMISE.TIMEOUT(timeout_ms)),
+    RETURN PROMISE.RACE([fetch_promise, timeout_promise])
+  ]
+}
+
+DEF chain_requests {
+  INPUT: (initial_id:UUID)
+  OUTPUT: PROMISE[RESULT[STRING, ERROR]]
+  SIDE_EFFECTS: [NET.READ]
+  STEPS: [
+    SET(first_promise = fetch_user_data(initial_id)),
+    SET(first_result = AWAIT(first_promise)),
+    MATCH(first_result, [
+      CASE(RESULT.OK(data)):
+        SET(next_id_result = UUID.FROM_STRING(data)),
+        MATCH(next_id_result, [
+          CASE(RESULT.OK(next_id)):
+            RETURN fetch_user_data(next_id),
+          CASE(RESULT.ERR(error)):
+            RETURN PROMISE.RESOLVE(RESULT.ERR(error))
+        ]),
+      CASE(RESULT.ERR(error)):
+        RETURN PROMISE.RESOLVE(RESULT.ERR(error))
+    ])
+  ]
+}
+
+DEF retry_fetch {
+  INPUT: (user_id:UUID, max_retries:INT)
+  OUTPUT: PROMISE[RESULT[STRING, ERROR]]
+  SIDE_EFFECTS: [NET.READ]
+  STEPS: [
+    RETURN retry_fetch_helper(user_id, max_retries, 0)
+  ]
+}
+
+DEF retry_fetch_helper {
+  INPUT: (user_id:UUID, max_retries:INT, current_attempt:INT)
+  OUTPUT: PROMISE[RESULT[STRING, ERROR]]
+  SIDE_EFFECTS: [NET.READ]
+  STEPS: [
+    SET(promise = fetch_user_data(user_id)),
+    SET(result = AWAIT(promise)),
+    MATCH(result, [
+      CASE(RESULT.OK(data)):
+        RETURN PROMISE.RESOLVE(RESULT.OK(data)),
+      CASE(RESULT.ERR(error)):
+        IF(LT(current_attempt, max_retries),
+          THEN: RETURN retry_fetch_helper(user_id, max_retries, ADD(current_attempt, 1)),
+          ELSE: RETURN PROMISE.RESOLVE(RESULT.ERR(error))
+        )
+    ])
+  ]
+}
+
+DEF fetch_multiple_sequential {
+  INPUT: (user_ids:LIST[UUID])
+  OUTPUT: PROMISE[LIST[RESULT[STRING, ERROR]]]
+  SIDE_EFFECTS: [NET.READ]
+  STEPS: [
+    SET_MUT(results = []),
+    FOR_EACH(id IN user_ids, BODY: [
+      SET(promise = fetch_user_data(id)),
+      SET(result = AWAIT(promise)),
+      UPDATE(results = LIST.APPEND(results, result))
+    ]),
+    RETURN PROMISE.RESOLVE(results)
+  ]
+}

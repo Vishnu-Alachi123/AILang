@@ -1,0 +1,151 @@
+// Example 18: VERIFY Marker for AI-Uncertain Code
+
+DEF complex_calculation {
+  INPUT: (x:FLOAT, y:FLOAT, z:FLOAT)
+  OUTPUT: FLOAT
+  SIDE_EFFECTS: []
+  STEPS: [
+    VERIFY {
+      STEPS: [
+        // AI is uncertain about this mathematical formula
+        // Needs human review to confirm correctness
+        SET(intermediate = DIV(
+          ADD(MUL(x, y), POW(z, 2)),
+          SUB(MUL(x, z), y)
+        )),
+        SET(result = POW(intermediate, 0.5))
+      ]
+    },
+    RETURN result
+  ]
+}
+
+DEF parse_complex_format {
+  INPUT: (input:STRING)
+  OUTPUT: RESULT[MAP[STRING, STRING], ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VERIFY {
+      STEPS: [
+        // AI uncertain about parsing logic for custom format
+        // Format: "key1=value1;key2=value2;key3=value3"
+        SET(pairs = STR.SPLIT(input, ";")),
+        SET_MUT(result = {}),
+        FOR_EACH(pair IN pairs, BODY: [
+          SET(parts = STR.SPLIT(pair, "=")),
+          SET(key_opt = LIST.GET(parts, 0)),
+          SET(value_opt = LIST.GET(parts, 1)),
+          MATCH(key_opt, [
+            CASE(OPTIONAL.SOME(key)):
+              MATCH(value_opt, [
+                CASE(OPTIONAL.SOME(value)):
+                  UPDATE(result = MAP.SET(result, key, value)),
+                DEFAULT: NULL
+              ]),
+            DEFAULT: NULL
+          ])
+        ])
+      ]
+    },
+    RETURN RESULT.OK(result)
+  ]
+}
+
+DEF cryptographic_hash {
+  INPUT: (data:STRING, salt:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    VERIFY {
+      STEPS: [
+        // AI uncertain about cryptographic implementation
+        // This is a placeholder - needs proper crypto library
+        SET(combined = STR.CONCAT(data, salt)),
+        SET(hash = simple_hash(combined))
+      ]
+    },
+    RETURN hash
+  ]
+}
+
+DEF simple_hash {
+  INPUT: (s:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    // Placeholder hash function
+    RETURN s
+  ]
+}
+
+DEF optimize_algorithm {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    VERIFY {
+      STEPS: [
+        // AI uncertain if this optimization is correct
+        // May need performance testing and validation
+        SET_MUT(max_sum = 0),
+        SET_MUT(current_sum = 0),
+        FOR_EACH(num IN numbers, BODY: [
+          UPDATE(current_sum = ADD(current_sum, num)),
+          IF(GT(current_sum, max_sum),
+            THEN: UPDATE(max_sum = current_sum),
+            ELSE: NULL
+          ),
+          IF(LT(current_sum, 0),
+            THEN: UPDATE(current_sum = 0),
+            ELSE: NULL
+          )
+        ])
+      ]
+    },
+    RETURN max_sum
+  ]
+}
+
+DEF edge_case_handler {
+  INPUT: (value:INT)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VERIFY {
+      STEPS: [
+        // AI uncertain about all edge cases
+        // Needs review for completeness
+        IF(EQ(value, 0),
+          THEN: RETURN RESULT.ERR(ERROR(code="zero_value", message="Zero not allowed")),
+          ELSE: NULL
+        ),
+        IF(LT(value, -1000),
+          THEN: RETURN RESULT.ERR(ERROR(code="too_small", message="Value too small")),
+          ELSE: NULL
+        ),
+        IF(GT(value, 1000),
+          THEN: RETURN RESULT.ERR(ERROR(code="too_large", message="Value too large")),
+          ELSE: NULL
+        )
+      ]
+    },
+    RETURN RESULT.OK(value)
+  ]
+}
+
+DEF business_logic_calculation {
+  INPUT: (base_price:FLOAT, discount_percent:FLOAT, tax_rate:FLOAT)
+  OUTPUT: FLOAT
+  SIDE_EFFECTS: []
+  STEPS: [
+    VERIFY {
+      STEPS: [
+        // AI uncertain about business rule order
+        // Should discount be applied before or after tax?
+        SET(discounted = MUL(base_price, SUB(1.0, DIV(discount_percent, 100.0)))),
+        SET(with_tax = MUL(discounted, ADD(1.0, tax_rate)))
+      ]
+    },
+    RETURN with_tax
+  ]
+}

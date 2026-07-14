@@ -1,0 +1,365 @@
+// Example 20: Full CRUD Application (Create, Read, Update, Delete)
+
+MODULE user_management
+
+STRUCT User {
+  id: UUID,
+  username: STRING,
+  email: STRING,
+  age: INT,
+  created_at: INT,
+  updated_at: INT
+}
+
+STRUCT CreateUserRequest {
+  username: STRING,
+  email: STRING,
+  age: INT
+}
+
+STRUCT UpdateUserRequest {
+  email: OPTIONAL[STRING],
+  age: OPTIONAL[INT]
+}
+
+// ===== CREATE =====
+
+DEF create_user {
+  INPUT: (request:CreateUserRequest)
+  OUTPUT: RESULT[User, ERROR]
+  SIDE_EFFECTS: [DB.WRITE, TIME]
+  STEPS: [
+    // Validate username
+    SET(username_result = validate_username(request.username)),
+    SET(username = TRY(username_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    
+    // Validate email
+    SET(email_result = validate_email(request.email)),
+    SET(email = TRY(email_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    
+    // Validate age
+    SET(age_result = validate_age(request.age)),
+    SET(age = TRY(age_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    
+    // Check if username already exists
+    SET(exists_result = username_exists(username)),
+    SET(exists = TRY(exists_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    IF(exists,
+      THEN: RETURN RESULT.ERR(ERROR(code="username_taken", message="Username already exists")),
+      ELSE: NULL
+    ),
+    
+    // Create user
+    SET(user_id = UUID.GENERATE()),
+    SET(timestamp = TIME.NOW()),
+    SET(user = User{
+      id: user_id,
+      username: username,
+      email: email,
+      age: age,
+      created_at: timestamp,
+      updated_at: timestamp
+    }),
+    
+    // Insert into database
+    SET(insert_result = DB.INSERT(
+      table="users",
+      data={
+        id: user_id,
+        username: username,
+        email: email,
+        age: age,
+        created_at: timestamp,
+        updated_at: timestamp
+      }
+    )),
+    TRY(insert_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err)),
+    
+    RETURN RESULT.OK(user)
+  ]
+}
+
+// ===== READ =====
+
+DEF get_user_by_id {
+  INPUT: (user_id:UUID)
+  OUTPUT: RESULT[OPTIONAL[User], ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(query_result = DB.QUERY(
+      table="users",
+      where={id: user_id}
+    )),
+    MATCH(query_result, [
+      CASE(RESULT.OK(rows)):
+        SET(first_row = LIST.GET(rows, 0)),
+        MATCH(first_row, [
+          CASE(OPTIONAL.SOME(row)):
+            RETURN RESULT.OK(OPTIONAL.SOME(row_to_user(row))),
+          CASE(OPTIONAL.NONE):
+            RETURN RESULT.OK(OPTIONAL.NONE)
+        ]),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF get_user_by_username {
+  INPUT: (username:STRING)
+  OUTPUT: RESULT[OPTIONAL[User], ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(query_result = DB.QUERY(
+      table="users",
+      where={username: username}
+    )),
+    MATCH(query_result, [
+      CASE(RESULT.OK(rows)):
+        SET(first_row = LIST.GET(rows, 0)),
+        MATCH(first_row, [
+          CASE(OPTIONAL.SOME(row)):
+            RETURN RESULT.OK(OPTIONAL.SOME(row_to_user(row))),
+          CASE(OPTIONAL.NONE):
+            RETURN RESULT.OK(OPTIONAL.NONE)
+        ]),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF list_all_users {
+  INPUT: ()
+  OUTPUT: RESULT[LIST[User], ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(query_result = DB.QUERY(table="users", where={})),
+    MATCH(query_result, [
+      CASE(RESULT.OK(rows)):
+        SET(users = LIST.MAP(rows, (row) -> row_to_user(row))),
+        RETURN RESULT.OK(users),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF list_users_paginated {
+  INPUT: (page:INT, page_size:INT)
+  OUTPUT: RESULT[LIST[User], ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(offset = MUL(page, page_size)),
+    SET(query_result = DB.QUERY_PAGINATED(
+      table="users",
+      where={},
+      limit=page_size,
+      offset=offset
+    )),
+    MATCH(query_result, [
+      CASE(RESULT.OK(rows)):
+        SET(users = LIST.MAP(rows, (row) -> row_to_user(row))),
+        RETURN RESULT.OK(users),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+// ===== UPDATE =====
+
+DEF update_user {
+  INPUT: (user_id:UUID, request:UpdateUserRequest)
+  OUTPUT: RESULT[User, ERROR]
+  SIDE_EFFECTS: [DB.READ, DB.WRITE, TIME]
+  STEPS: [
+    // Check if user exists
+    SET(user_result = get_user_by_id(user_id)),
+    SET(user_opt = TRY(user_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    SET(user = MATCH(user_opt, [
+      CASE(OPTIONAL.SOME(u)): u,
+      CASE(OPTIONAL.NONE): RETURN RESULT.ERR(ERROR(code="user_not_found", message="User not found"))
+    ])),
+    
+    // Update email if provided
+    SET_MUT(new_email = user.email),
+    MATCH(request.email, [
+      CASE(OPTIONAL.SOME(email)):
+        SET(email_result = validate_email(email)),
+        SET(validated_email = TRY(email_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+        UPDATE(new_email = validated_email),
+      CASE(OPTIONAL.NONE): NULL
+    ]),
+    
+    // Update age if provided
+    SET_MUT(new_age = user.age),
+    MATCH(request.age, [
+      CASE(OPTIONAL.SOME(age)):
+        SET(age_result = validate_age(age)),
+        SET(validated_age = TRY(age_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+        UPDATE(new_age = validated_age),
+      CASE(OPTIONAL.NONE): NULL
+    ]),
+    
+    // Update timestamp
+    SET(timestamp = TIME.NOW()),
+    
+    // Perform update
+    SET(update_result = DB.UPDATE(
+      table="users",
+      where={id: user_id},
+      data={
+        email: new_email,
+        age: new_age,
+        updated_at: timestamp
+      }
+    )),
+    TRY(update_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err)),
+    
+    // Return updated user
+    SET(updated_user = User{
+      id: user.id,
+      username: user.username,
+      email: new_email,
+      age: new_age,
+      created_at: user.created_at,
+      updated_at: timestamp
+    }),
+    RETURN RESULT.OK(updated_user)
+  ]
+}
+
+// ===== DELETE =====
+
+DEF delete_user {
+  INPUT: (user_id:UUID)
+  OUTPUT: RESULT[NULL, ERROR]
+  SIDE_EFFECTS: [DB.READ, DB.WRITE]
+  STEPS: [
+    // Check if user exists
+    SET(user_result = get_user_by_id(user_id)),
+    SET(user_opt = TRY(user_result, ON_ERROR: (err) -> RETURN RESULT.ERR(err))),
+    MATCH(user_opt, [
+      CASE(OPTIONAL.SOME(user)): NULL,
+      CASE(OPTIONAL.NONE): RETURN RESULT.ERR(ERROR(code="user_not_found", message="User not found"))
+    ]),
+    
+    // Delete user
+    SET(delete_result = DB.DELETE(
+      table="users",
+      where={id: user_id}
+    )),
+    RETURN delete_result
+  ]
+}
+
+// ===== HELPER FUNCTIONS =====
+
+DEF row_to_user {
+  INPUT: (row:MAP[STRING, STRING])
+  OUTPUT: User
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN User{
+      id: UUID.FROM_STRING(map_get_or(row, "id", "")),
+      username: map_get_or(row, "username", ""),
+      email: map_get_or(row, "email", ""),
+      age: INT.FROM_STRING(map_get_or(row, "age", "0")),
+      created_at: INT.FROM_STRING(map_get_or(row, "created_at", "0")),
+      updated_at: INT.FROM_STRING(map_get_or(row, "updated_at", "0"))
+    }
+  ]
+}
+
+DEF map_get_or {
+  INPUT: (map:MAP[STRING, STRING], key:STRING, default:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(value_opt = MAP.GET(map, key)),
+    MATCH(value_opt, [
+      CASE(OPTIONAL.SOME(value)): RETURN value,
+      CASE(OPTIONAL.NONE): RETURN default
+    ])
+  ]
+}
+
+DEF username_exists {
+  INPUT: (username:STRING)
+  OUTPUT: RESULT[BOOL, ERROR]
+  SIDE_EFFECTS: [DB.READ]
+  STEPS: [
+    SET(user_result = get_user_by_username(username)),
+    MATCH(user_result, [
+      CASE(RESULT.OK(user_opt)):
+        MATCH(user_opt, [
+          CASE(OPTIONAL.SOME(user)): RETURN RESULT.OK(TRUE),
+          CASE(OPTIONAL.NONE): RETURN RESULT.OK(FALSE)
+        ]),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+// ===== VALIDATION FUNCTIONS =====
+
+DEF validate_username {
+  INPUT: (username:STRING)
+  OUTPUT: RESULT[STRING, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = STR.LENGTH(username)),
+    VALIDATE(
+      GTE(length, 3),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="username_too_short", message="Username must be at least 3 characters"))
+    ),
+    VALIDATE(
+      LTE(length, 32),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="username_too_long", message="Username cannot exceed 32 characters"))
+    ),
+    RETURN RESULT.OK(username)
+  ]
+}
+
+DEF validate_email {
+  INPUT: (email:STRING)
+  OUTPUT: RESULT[STRING, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      GT(STR.LENGTH(email), 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="empty_email", message="Email cannot be empty"))
+    ),
+    RETURN RESULT.OK(email)
+  ]
+}
+
+DEF validate_age {
+  INPUT: (age:INT)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    VALIDATE(
+      GTE(age, 0),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="negative_age", message="Age cannot be negative"))
+    ),
+    VALIDATE(
+      LTE(age, 150),
+      ON_FAIL: RETURN RESULT.ERR(ERROR(code="age_too_high", message="Age cannot exceed 150"))
+    ),
+    RETURN RESULT.OK(age)
+  ]
+}
+
+EXPORT User
+EXPORT CreateUserRequest
+EXPORT UpdateUserRequest
+EXPORT create_user
+EXPORT get_user_by_id
+EXPORT get_user_by_username
+EXPORT list_all_users
+EXPORT list_users_paginated
+EXPORT update_user
+EXPORT delete_user

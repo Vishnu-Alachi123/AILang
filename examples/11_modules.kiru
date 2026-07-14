@@ -1,0 +1,56 @@
+// Example 11: Module System
+
+MODULE math_utils
+
+// Math utility functions for export
+
+DEF add {
+  INPUT: (a:INT, b:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN ADD(a, b)
+  ]
+}
+
+DEF multiply {
+  INPUT: (a:INT, b:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN MUL(a, b)
+  ]
+}
+
+DEF power {
+  INPUT: (base:INT, exponent:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN POW(base, exponent)
+  ]
+}
+
+// Private helper (not exported)
+DEF is_even_internal {
+  INPUT: (n:INT)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN EQ(MOD(n, 2), 0)
+  ]
+}
+
+DEF is_even {
+  INPUT: (n:INT)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN is_even_internal(n)
+  ]
+}
+
+EXPORT add
+EXPORT multiply
+EXPORT power
+EXPORT is_even

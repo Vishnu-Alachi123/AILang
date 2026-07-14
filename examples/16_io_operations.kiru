@@ -1,0 +1,140 @@
+// Example 16: I/O Operations
+
+DEF read_file {
+  INPUT: (path:STRING)
+  OUTPUT: RESULT[STRING, ERROR]
+  SIDE_EFFECTS: [FS.READ]
+  STEPS: [
+    RETURN FS.READ_FILE(path)
+  ]
+}
+
+DEF write_file {
+  INPUT: (path:STRING, content:STRING)
+  OUTPUT: RESULT[NULL, ERROR]
+  SIDE_EFFECTS: [FS.WRITE]
+  STEPS: [
+    RETURN FS.WRITE_FILE(path, content)
+  ]
+}
+
+DEF append_to_file {
+  INPUT: (path:STRING, content:STRING)
+  OUTPUT: RESULT[NULL, ERROR]
+  SIDE_EFFECTS: [FS.READ, FS.WRITE]
+  STEPS: [
+    SET(existing_result = read_file(path)),
+    MATCH(existing_result, [
+      CASE(RESULT.OK(existing)):
+        SET(new_content = STR.CONCAT(existing, content)),
+        RETURN write_file(path, new_content),
+      CASE(RESULT.ERR(error)):
+        RETURN write_file(path, content)
+    ])
+  ]
+}
+
+DEF read_lines {
+  INPUT: (path:STRING)
+  OUTPUT: RESULT[LIST[STRING], ERROR]
+  SIDE_EFFECTS: [FS.READ]
+  STEPS: [
+    SET(content_result = read_file(path)),
+    MATCH(content_result, [
+      CASE(RESULT.OK(content)):
+        SET(lines = STR.SPLIT(content, "\n")),
+        RETURN RESULT.OK(lines),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF print_line {
+  INPUT: (message:STRING)
+  OUTPUT: NULL
+  SIDE_EFFECTS: [IO.WRITE]
+  STEPS: [
+    IO.PRINTLN(message),
+    RETURN NULL
+  ]
+}
+
+DEF read_user_input {
+  INPUT: ()
+  OUTPUT: STRING
+  SIDE_EFFECTS: [IO.READ]
+  STEPS: [
+    RETURN IO.READLINE()
+  ]
+}
+
+DEF interactive_prompt {
+  INPUT: (prompt:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: [IO.READ, IO.WRITE]
+  STEPS: [
+    IO.PRINT(prompt),
+    RETURN IO.READLINE()
+  ]
+}
+
+DEF file_exists {
+  INPUT: (path:STRING)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: [FS.READ]
+  STEPS: [
+    RETURN FS.EXISTS(path)
+  ]
+}
+
+DEF delete_file {
+  INPUT: (path:STRING)
+  OUTPUT: RESULT[NULL, ERROR]
+  SIDE_EFFECTS: [FS.WRITE]
+  STEPS: [
+    RETURN FS.DELETE(path)
+  ]
+}
+
+DEF copy_file {
+  INPUT: (source:STRING, destination:STRING)
+  OUTPUT: RESULT[NULL, ERROR]
+  SIDE_EFFECTS: [FS.READ, FS.WRITE]
+  STEPS: [
+    SET(content_result = read_file(source)),
+    MATCH(content_result, [
+      CASE(RESULT.OK(content)):
+        RETURN write_file(destination, content),
+      CASE(RESULT.ERR(error)):
+        RETURN RESULT.ERR(error)
+    ])
+  ]
+}
+
+DEF list_directory {
+  INPUT: (path:STRING)
+  OUTPUT: RESULT[LIST[STRING], ERROR]
+  SIDE_EFFECTS: [FS.READ]
+  STEPS: [
+    RETURN FS.LIST_DIR(path)
+  ]
+}
+
+DEF create_directory {
+  INPUT: (path:STRING)
+  OUTPUT: RESULT[NULL, ERROR]
+  SIDE_EFFECTS: [FS.WRITE]
+  STEPS: [
+    RETURN FS.CREATE_DIR(path)
+  ]
+}
+
+DEF get_file_size {
+  INPUT: (path:STRING)
+  OUTPUT: RESULT[INT, ERROR]
+  SIDE_EFFECTS: [FS.READ]
+  STEPS: [
+    RETURN FS.FILE_SIZE(path)
+  ]
+}

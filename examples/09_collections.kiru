@@ -1,0 +1,194 @@
+// Example 9: Collection Operations
+
+DEF map_list {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: LIST[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.MAP(numbers, (n) -> MUL(n, 2))
+  ]
+}
+
+DEF filter_evens {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: LIST[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.FILTER(numbers, (n) -> EQ(MOD(n, 2), 0))
+  ]
+}
+
+DEF sum_reduce {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.REDUCE(numbers, 0, (acc, n) -> ADD(acc, n))
+  ]
+}
+
+DEF product_reduce {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.REDUCE(numbers, 1, (acc, n) -> MUL(acc, n))
+  ]
+}
+
+DEF create_map {
+  INPUT: (keys:LIST[STRING], values:LIST[INT])
+  OUTPUT: MAP[STRING, INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = {}),
+    SET_MUT(index = 0),
+    SET(length = LIST.LENGTH(keys)),
+    WHILE(LT(index, length), BODY: [
+      SET(key_opt = LIST.GET(keys, index)),
+      SET(val_opt = LIST.GET(values, index)),
+      MATCH(key_opt, [
+        CASE(OPTIONAL.SOME(key)):
+          MATCH(val_opt, [
+            CASE(OPTIONAL.SOME(val)):
+              UPDATE(result = MAP.SET(result, key, val)),
+            DEFAULT: NULL
+          ]),
+        DEFAULT: NULL
+      ]),
+      UPDATE(index = ADD(index, 1))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF map_values {
+  INPUT: (map:MAP[STRING, INT], func:FUNC[INT, INT])
+  OUTPUT: MAP[STRING, INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = {}),
+    SET(keys = MAP.KEYS(map)),
+    FOR_EACH(key IN keys, BODY: [
+      SET(value_opt = MAP.GET(map, key)),
+      MATCH(value_opt, [
+        CASE(OPTIONAL.SOME(value)):
+          UPDATE(result = MAP.SET(result, key, func(value))),
+        DEFAULT: NULL
+      ])
+    ]),
+    RETURN result
+  ]
+}
+
+DEF create_set_from_list {
+  INPUT: (items:LIST[INT])
+  OUTPUT: SET[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = SET{}),
+    FOR_EACH(item IN items, BODY: [
+      UPDATE(result = SET.ADD(result, item))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF set_union {
+  INPUT: (set1:SET[INT], set2:SET[INT])
+  OUTPUT: SET[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = set1),
+    SET(list2 = SET.TO_LIST(set2)),
+    FOR_EACH(item IN list2, BODY: [
+      UPDATE(result = SET.ADD(result, item))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF set_intersection {
+  INPUT: (set1:SET[INT], set2:SET[INT])
+  OUTPUT: SET[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = SET{}),
+    SET(list1 = SET.TO_LIST(set1)),
+    FOR_EACH(item IN list1, BODY: [
+      IF(SET.HAS(set2, item),
+        THEN: UPDATE(result = SET.ADD(result, item)),
+        ELSE: NULL
+      )
+    ]),
+    RETURN result
+  ]
+}
+
+DEF list_contains {
+  INPUT: (list:LIST[INT], target:INT)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(filtered = LIST.FILTER(list, (n) -> EQ(n, target))),
+    RETURN GT(LIST.LENGTH(filtered), 0)
+  ]
+}
+
+DEF reverse_list {
+  INPUT: (list:LIST[INT])
+  OUTPUT: LIST[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN LIST.REDUCE(list, [], (acc, item) -> LIST.APPEND([item], acc))
+  ]
+}
+
+DEF take_first_n {
+  INPUT: (list:LIST[INT], n:INT)
+  OUTPUT: LIST[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = []),
+    SET_MUT(index = 0),
+    SET(length = LIST.LENGTH(list)),
+    WHILE(AND(LT(index, n), LT(index, length)), BODY: [
+      SET(item_opt = LIST.GET(list, index)),
+      MATCH(item_opt, [
+        CASE(OPTIONAL.SOME(item)):
+          UPDATE(result = LIST.APPEND(result, item)),
+        DEFAULT: NULL
+      ]),
+      UPDATE(index = ADD(index, 1))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF zip_lists {
+  INPUT: (list1:LIST[INT], list2:LIST[STRING])
+  OUTPUT: LIST[TUPLE[INT, STRING]]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(result = []),
+    SET_MUT(index = 0),
+    SET(len1 = LIST.LENGTH(list1)),
+    SET(len2 = LIST.LENGTH(list2)),
+    SET(min_len = IF(LT(len1, len2), THEN: len1, ELSE: len2)),
+    WHILE(LT(index, min_len), BODY: [
+      SET(item1_opt = LIST.GET(list1, index)),
+      SET(item2_opt = LIST.GET(list2, index)),
+      MATCH(item1_opt, [
+        CASE(OPTIONAL.SOME(item1)):
+          MATCH(item2_opt, [
+            CASE(OPTIONAL.SOME(item2)):
+              UPDATE(result = LIST.APPEND(result, TUPLE(item1, item2))),
+            DEFAULT: NULL
+          ]),
+        DEFAULT: NULL
+      ]),
+      UPDATE(index = ADD(index, 1))
+    ]),
+    RETURN result
+  ]
+}

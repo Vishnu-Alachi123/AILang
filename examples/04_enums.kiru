@@ -1,0 +1,136 @@
+// Example 4: Enum Definitions and Pattern Matching
+
+ENUM Color {
+  RED,
+  GREEN,
+  BLUE,
+  RGB{r: INT[0..255], g: INT[0..255], b: INT[0..255]}
+}
+
+ENUM Shape {
+  CIRCLE{radius: FLOAT},
+  RECTANGLE{width: FLOAT, height: FLOAT},
+  TRIANGLE{base: FLOAT, height: FLOAT}
+}
+
+ENUM Option {
+  SOME(INT),
+  NONE
+}
+
+ENUM HttpStatus {
+  OK,
+  NOT_FOUND,
+  SERVER_ERROR,
+  CUSTOM(INT)
+}
+
+DEF color_to_string {
+  INPUT: (c:Color)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(c, [
+      CASE(Color.RED): RETURN "red",
+      CASE(Color.GREEN): RETURN "green",
+      CASE(Color.BLUE): RETURN "blue",
+      CASE(Color.RGB{r: red, g: green, b: blue}):
+        RETURN STR.CONCAT(
+          STR.CONCAT(
+            STR.CONCAT("rgb(", STRING.FROM_INT(red)),
+            STR.CONCAT(",", STRING.FROM_INT(green))
+          ),
+          STR.CONCAT(STR.CONCAT(",", STRING.FROM_INT(blue)), ")")
+        )
+    ])
+  ]
+}
+
+DEF calculate_area {
+  INPUT: (s:Shape)
+  OUTPUT: FLOAT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(s, [
+      CASE(Shape.CIRCLE{radius: r}):
+        RETURN MUL(MUL(3.14159, r), r),
+      CASE(Shape.RECTANGLE{width: w, height: h}):
+        RETURN MUL(w, h),
+      CASE(Shape.TRIANGLE{base: b, height: h}):
+        RETURN DIV(MUL(b, h), 2.0)
+    ])
+  ]
+}
+
+DEF calculate_perimeter {
+  INPUT: (s:Shape)
+  OUTPUT: FLOAT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(s, [
+      CASE(Shape.CIRCLE{radius: r}):
+        RETURN MUL(MUL(2.0, 3.14159), r),
+      CASE(Shape.RECTANGLE{width: w, height: h}):
+        RETURN MUL(2.0, ADD(w, h)),
+      CASE(Shape.TRIANGLE{base: b, height: h}):
+        RETURN ADD(b, ADD(h, POW(ADD(POW(b, 2), POW(h, 2)), 0.5)))
+    ])
+  ]
+}
+
+DEF unwrap_option {
+  INPUT: (opt:Option, default:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(Option.SOME(value)): RETURN value,
+      CASE(Option.NONE): RETURN default
+    ])
+  ]
+}
+
+DEF is_success_status {
+  INPUT: (status:HttpStatus)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(status, [
+      CASE(HttpStatus.OK): RETURN TRUE,
+      CASE(HttpStatus.NOT_FOUND): RETURN FALSE,
+      CASE(HttpStatus.SERVER_ERROR): RETURN FALSE,
+      CASE(HttpStatus.CUSTOM(code)):
+        RETURN AND(GTE(code, 200), LT(code, 300))
+    ])
+  ]
+}
+
+DEF status_code_to_int {
+  INPUT: (status:HttpStatus)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(status, [
+      CASE(HttpStatus.OK): RETURN 200,
+      CASE(HttpStatus.NOT_FOUND): RETURN 404,
+      CASE(HttpStatus.SERVER_ERROR): RETURN 500,
+      CASE(HttpStatus.CUSTOM(code)): RETURN code
+    ])
+  ]
+}
+
+DEF scale_shape {
+  INPUT: (s:Shape, factor:FLOAT)
+  OUTPUT: Shape
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(s, [
+      CASE(Shape.CIRCLE{radius: r}):
+        RETURN Shape.CIRCLE{radius: MUL(r, factor)},
+      CASE(Shape.RECTANGLE{width: w, height: h}):
+        RETURN Shape.RECTANGLE{width: MUL(w, factor), height: MUL(h, factor)},
+      CASE(Shape.TRIANGLE{base: b, height: h}):
+        RETURN Shape.TRIANGLE{base: MUL(b, factor), height: MUL(h, factor)}
+    ])
+  ]
+}

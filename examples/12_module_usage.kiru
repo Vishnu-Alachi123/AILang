@@ -1,0 +1,46 @@
+// Example 12: Using Imported Modules
+
+MODULE calculator
+
+IMPORT math_utils
+IMPORT string_utils.{concat, split}
+
+DEF calculate_sum_of_squares {
+  INPUT: (a:INT, b:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(a_squared = math_utils.power(a, 2)),
+    SET(b_squared = math_utils.power(b, 2)),
+    RETURN math_utils.add(a_squared, b_squared)
+  ]
+}
+
+DEF format_calculation {
+  INPUT: (a:INT, b:INT, result:INT)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(a_str = STRING.FROM_INT(a)),
+    SET(b_str = STRING.FROM_INT(b)),
+    SET(result_str = STRING.FROM_INT(result)),
+    RETURN concat(
+      concat(concat(a_str, " + "), b_str),
+      concat(" = ", result_str)
+    )
+  ]
+}
+
+DEF is_result_even {
+  INPUT: (a:INT, b:INT)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(sum = math_utils.add(a, b)),
+    RETURN math_utils.is_even(sum)
+  ]
+}
+
+EXPORT calculate_sum_of_squares
+EXPORT format_calculation
+EXPORT is_result_even

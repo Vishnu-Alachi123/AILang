@@ -1,0 +1,156 @@
+// Example 8: Advanced Pattern Matching
+
+ENUM JsonValue {
+  NULL_VALUE,
+  BOOL_VALUE(BOOL),
+  INT_VALUE(INT),
+  STRING_VALUE(STRING),
+  ARRAY_VALUE(LIST[JsonValue]),
+  OBJECT_VALUE(MAP[STRING, JsonValue])
+}
+
+STRUCT User {
+  id: UUID,
+  name: STRING,
+  age: INT,
+  is_admin: BOOL
+}
+
+DEF json_to_string {
+  INPUT: (value:JsonValue)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(value, [
+      CASE(JsonValue.NULL_VALUE): RETURN "null",
+      CASE(JsonValue.BOOL_VALUE(b)):
+        IF(b, THEN: RETURN "true", ELSE: RETURN "false"),
+      CASE(JsonValue.INT_VALUE(i)): RETURN STRING.FROM_INT(i),
+      CASE(JsonValue.STRING_VALUE(s)): RETURN STR.CONCAT(STR.CONCAT('"', s), '"'),
+      CASE(JsonValue.ARRAY_VALUE(arr)): RETURN "[...]",
+      CASE(JsonValue.OBJECT_VALUE(obj)): RETURN "{...}"
+    ])
+  ]
+}
+
+DEF classify_user {
+  INPUT: (user:User)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(user, [
+      CASE(User{id: uid, name: n, age: a, is_admin: TRUE}):
+        RETURN STR.CONCAT("Admin: ", n),
+      CASE(User{id: uid, name: n, age: a, is_admin: FALSE}):
+        IF(GTE(a, 18),
+          THEN: RETURN STR.CONCAT("Adult User: ", n),
+          ELSE: RETURN STR.CONCAT("Minor User: ", n)
+        )
+    ])
+  ]
+}
+
+DEF match_tuple {
+  INPUT: (t:TUPLE[INT, STRING, BOOL])
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(t, [
+      CASE(TUPLE(0, s, b)): RETURN STR.CONCAT("Zero: ", s),
+      CASE(TUPLE(n, "special", TRUE)): RETURN "Special case",
+      DEFAULT: RETURN "Other"
+    ])
+  ]
+}
+
+DEF nested_optional_match {
+  INPUT: (opt:OPTIONAL[OPTIONAL[INT]])
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(opt, [
+      CASE(OPTIONAL.SOME(OPTIONAL.SOME(value))):
+        RETURN STR.CONCAT("Double Some: ", STRING.FROM_INT(value)),
+      CASE(OPTIONAL.SOME(OPTIONAL.NONE)):
+        RETURN "Some None",
+      CASE(OPTIONAL.NONE):
+        RETURN "None"
+    ])
+  ]
+}
+
+DEF match_result_with_error {
+  INPUT: (result:RESULT[INT, ERROR])
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(result, [
+      CASE(RESULT.OK(value)):
+        RETURN STR.CONCAT("Success: ", STRING.FROM_INT(value)),
+      CASE(RESULT.ERR(ERROR(code: c, message: m))):
+        RETURN STR.CONCAT(STR.CONCAT("Error [", c), STR.CONCAT("]: ", m))
+    ])
+  ]
+}
+
+DEF match_list_pattern {
+  INPUT: (list:LIST[INT])
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = LIST.LENGTH(list)),
+    IF(EQ(length, 0),
+      THEN: RETURN "Empty list",
+      ELSE: NULL
+    ),
+    IF(EQ(length, 1),
+      THEN: RETURN "Single element",
+      ELSE: NULL
+    ),
+    RETURN "Multiple elements"
+  ]
+}
+
+DEF extract_user_name {
+  INPUT: (user:User)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(user, [
+      CASE(User{id: i, name: n, age: a, is_admin: adm}): RETURN n
+    ])
+  ]
+}
+
+DEF is_admin_user {
+  INPUT: (user:User)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(user, [
+      CASE(User{id: i, name: n, age: a, is_admin: TRUE}): RETURN TRUE,
+      CASE(User{id: i, name: n, age: a, is_admin: FALSE}): RETURN FALSE
+    ])
+  ]
+}
+
+DEF match_multiple_conditions {
+  INPUT: (x:INT, y:INT)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(AND(GT(x, 0), GT(y, 0)),
+      THEN: RETURN "Both positive",
+      ELSE: NULL
+    ),
+    IF(AND(LT(x, 0), LT(y, 0)),
+      THEN: RETURN "Both negative",
+      ELSE: NULL
+    ),
+    IF(AND(EQ(x, 0), EQ(y, 0)),
+      THEN: RETURN "Both zero",
+      ELSE: NULL
+    ),
+    RETURN "Mixed"
+  ]
+}

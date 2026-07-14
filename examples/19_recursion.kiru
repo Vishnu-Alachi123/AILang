@@ -1,0 +1,184 @@
+// Example 19: Recursive Functions
+
+DEF factorial {
+  INPUT: (n:INT[0..20])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(EQ(n, 0),
+      THEN: RETURN 1,
+      ELSE: RETURN MUL(n, factorial(SUB(n, 1)))
+    )
+  ]
+}
+
+DEF fibonacci {
+  INPUT: (n:INT[0..40])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(LTE(n, 1),
+      THEN: RETURN n,
+      ELSE: RETURN ADD(
+        fibonacci(SUB(n, 1)),
+        fibonacci(SUB(n, 2))
+      )
+    )
+  ]
+}
+
+DEF sum_list_recursive {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = LIST.LENGTH(numbers)),
+    IF(EQ(length, 0),
+      THEN: RETURN 0,
+      ELSE: NULL
+    ),
+    SET(first_opt = LIST.GET(numbers, 0)),
+    SET(rest = list_tail(numbers)),
+    MATCH(first_opt, [
+      CASE(OPTIONAL.SOME(first)):
+        RETURN ADD(first, sum_list_recursive(rest)),
+      CASE(OPTIONAL.NONE):
+        RETURN 0
+    ])
+  ]
+}
+
+DEF list_tail {
+  INPUT: (list:LIST[INT])
+  OUTPUT: LIST[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = LIST.LENGTH(list)),
+    IF(LTE(length, 1),
+      THEN: RETURN [],
+      ELSE: NULL
+    ),
+    SET_MUT(result = []),
+    SET_MUT(index = 1),
+    WHILE(LT(index, length), BODY: [
+      SET(item_opt = LIST.GET(list, index)),
+      MATCH(item_opt, [
+        CASE(OPTIONAL.SOME(item)):
+          UPDATE(result = LIST.APPEND(result, item)),
+        DEFAULT: NULL
+      ]),
+      UPDATE(index = ADD(index, 1))
+    ]),
+    RETURN result
+  ]
+}
+
+DEF gcd {
+  INPUT: (a:INT, b:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(EQ(b, 0),
+      THEN: RETURN a,
+      ELSE: RETURN gcd(b, MOD(a, b))
+    )
+  ]
+}
+
+DEF power_recursive {
+  INPUT: (base:INT, exponent:INT[0..30])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(EQ(exponent, 0),
+      THEN: RETURN 1,
+      ELSE: RETURN MUL(base, power_recursive(base, SUB(exponent, 1)))
+    )
+  ]
+}
+
+DEF reverse_string_recursive {
+  INPUT: (s:STRING)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = STR.LENGTH(s)),
+    IF(LTE(length, 1),
+      THEN: RETURN s,
+      ELSE: NULL
+    ),
+    SET(first = STR.SLICE(s, 0, 1)),
+    SET(rest = STR.SLICE(s, 1, length)),
+    SET(reversed_rest = reverse_string_recursive(rest)),
+    RETURN STR.CONCAT(reversed_rest, first)
+  ]
+}
+
+DEF count_occurrences {
+  INPUT: (list:LIST[INT], target:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = LIST.LENGTH(list)),
+    IF(EQ(length, 0),
+      THEN: RETURN 0,
+      ELSE: NULL
+    ),
+    SET(first_opt = LIST.GET(list, 0)),
+    SET(rest = list_tail(list)),
+    MATCH(first_opt, [
+      CASE(OPTIONAL.SOME(first)):
+        IF(EQ(first, target),
+          THEN: RETURN ADD(1, count_occurrences(rest, target)),
+          ELSE: RETURN count_occurrences(rest, target)
+        ),
+      CASE(OPTIONAL.NONE):
+        RETURN 0
+    ])
+  ]
+}
+
+DEF binary_search {
+  INPUT: (sorted_list:LIST[INT], target:INT, low:INT, high:INT)
+  OUTPUT: OPTIONAL[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(GT(low, high),
+      THEN: RETURN OPTIONAL.NONE,
+      ELSE: NULL
+    ),
+    SET(mid = DIV(ADD(low, high), 2)),
+    SET(mid_value_opt = LIST.GET(sorted_list, mid)),
+    MATCH(mid_value_opt, [
+      CASE(OPTIONAL.SOME(mid_value)):
+        IF(EQ(mid_value, target),
+          THEN: RETURN OPTIONAL.SOME(mid),
+          ELSE: NULL
+        ),
+        IF(LT(mid_value, target),
+          THEN: RETURN binary_search(sorted_list, target, ADD(mid, 1), high),
+          ELSE: RETURN binary_search(sorted_list, target, low, SUB(mid, 1))
+        ),
+      CASE(OPTIONAL.NONE):
+        RETURN OPTIONAL.NONE
+    ])
+  ]
+}
+
+DEF tree_sum {
+  INPUT: (tree:Tree)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    MATCH(tree, [
+      CASE(Tree.LEAF(value)): RETURN value,
+      CASE(Tree.NODE{value: v, left: l, right: r}):
+        RETURN ADD(v, ADD(tree_sum(l), tree_sum(r)))
+    ])
+  ]
+}
+
+ENUM Tree {
+  LEAF(INT),
+  NODE{value: INT, left: Tree, right: Tree}
+}

@@ -1,0 +1,316 @@
+(* KIRU-LANG EBNF Grammar v1.0 *)
+(* Extended Backus-Naur Form - Deterministic Grammar *)
+
+(* ===== PROGRAM STRUCTURE ===== *)
+
+program = [ module_declaration ] , { import_statement } , { definition } , { export_statement } ;
+
+module_declaration = "MODULE" , identifier ;
+
+import_statement = "IMPORT" , module_path , [ import_alias | import_symbols ] ;
+import_alias = "AS" , identifier ;
+import_symbols = "." , "{" , identifier , { "," , identifier } , "}" ;
+module_path = identifier , { "." , identifier } ;
+
+export_statement = "EXPORT" , identifier ;
+
+definition = function_definition | struct_definition | enum_definition ;
+
+(* ===== FUNCTION DEFINITION ===== *)
+
+function_definition = "DEF" , identifier , [ type_parameters ] , "{" ,
+                      input_clause , "," ,
+                      output_clause , "," ,
+                      side_effects_clause , "," ,
+                      steps_clause ,
+                      "}" ;
+
+type_parameters = "[" , type_parameter , { "," , type_parameter } , "]" ;
+type_parameter = "TYPE" , "[" , identifier , "]" ;
+
+input_clause = "INPUT" , ":" , parameter_list ;
+parameter_list = "(" , [ parameter , { "," , parameter } ] , ")" ;
+parameter = identifier , ":" , type_expression ;
+
+output_clause = "OUTPUT" , ":" , type_expression ;
+
+side_effects_clause = "SIDE_EFFECTS" , ":" , "[" , [ side_effect , { "," , side_effect } ] , "]" ;
+side_effect = effect_category , "." , effect_operation ;
+effect_category = "IO" | "DB" | "NET" | "FS" | "RANDOM" | "TIME" | "ENV" ;
+effect_operation = "READ" | "WRITE" ;
+
+steps_clause = "STEPS" , ":" , "[" , [ step , { "," , step } ] , "]" ;
+step = expression ;
+
+(* ===== TYPE EXPRESSIONS ===== *)
+
+type_expression = primitive_type | composite_type | type_identifier | generic_type ;
+
+primitive_type = "INT" , [ range_constraint ]
+               | "FLOAT"
+               | "BOOL"
+               | "CHAR"
+               | "STRING"
+               | "BYTE"
+               | "NULL"
+               | "UUID" ;
+
+range_constraint = "[" , integer_literal , ".." , integer_literal , "]" ;
+
+composite_type = "LIST" , "[" , type_expression , "]"
+               | "MAP" , "[" , type_expression , "," , type_expression , "]"
+               | "SET" , "[" , type_expression , "]"
+               | "TUPLE" , "[" , type_expression , { "," , type_expression } , "]"
+               | "OPTIONAL" , "[" , type_expression , "]"
+               | "RESULT" , "[" , type_expression , "," , type_expression , "]"
+               | "FUNC" , "[" , type_expression , "," , type_expression , "]"
+               | "STREAM" , "[" , type_expression , "]"
+               | "PROMISE" , "[" , type_expression , "]"
+               | "ERROR" ;
+
+type_identifier = identifier ;
+
+generic_type = identifier , "[" , type_expression , { "," , type_expression } , "]" ;
+
+(* ===== STRUCT DEFINITION ===== *)
+
+struct_definition = "STRUCT" , identifier , "{" ,
+                    field_declaration , { "," , field_declaration } ,
+                    "}" ;
+
+field_declaration = identifier , ":" , type_expression ;
+
+(* ===== ENUM DEFINITION ===== *)
+
+enum_definition = "ENUM" , identifier , "{" ,
+                  enum_variant , { "," , enum_variant } ,
+                  "}" ;
+
+enum_variant = identifier , [ variant_data ] ;
+variant_data = "(" , type_expression , ")"
+             | "{" , field_declaration , { "," , field_declaration } , "}" ;
+
+(* ===== EXPRESSIONS ===== *)
+
+expression = literal
+           | identifier
+           | function_call
+           | operator_call
+           | if_expression
+           | match_expression
+           | loop_expression
+           | try_expression
+           | set_expression
+           | update_expression
+           | return_expression
+           | struct_instantiation
+           | enum_instantiation
+           | verify_block
+           | await_expression
+           | lambda_expression ;
+
+(* ===== LITERALS ===== *)
+
+literal = integer_literal
+        | float_literal
+        | boolean_literal
+        | char_literal
+        | string_literal
+        | null_literal
+        | list_literal
+        | map_literal
+        | set_literal
+        | tuple_literal ;
+
+integer_literal = [ "-" ] , digit , { digit } ;
+float_literal = [ "-" ] , digit , { digit } , "." , digit , { digit } , [ exponent ] ;
+exponent = ( "e" | "E" ) , [ "+" | "-" ] , digit , { digit } ;
+boolean_literal = "TRUE" | "FALSE" ;
+char_literal = "'" , character , "'" ;
+string_literal = '"' , { string_character } , '"' ;
+null_literal = "NULL" ;
+
+list_literal = "[" , [ expression , { "," , expression } ] , "]" ;
+map_literal = "{" , [ map_entry , { "," , map_entry } ] , "}" ;
+map_entry = expression , ":" , expression ;
+set_literal = "SET" , "{" , [ expression , { "," , expression } ] , "}" ;
+tuple_literal = "TUPLE" , "(" , expression , { "," , expression } , ")" ;
+
+(* ===== FUNCTION CALLS ===== *)
+
+function_call = identifier , "(" , [ expression , { "," , expression } ] , ")" ;
+
+(* ===== OPERATOR CALLS ===== *)
+
+operator_call = arithmetic_op | comparison_op | logical_op | string_op | collection_op ;
+
+arithmetic_op = "ADD" , "(" , expression , "," , expression , ")"
+              | "SUB" , "(" , expression , "," , expression , ")"
+              | "MUL" , "(" , expression , "," , expression , ")"
+              | "DIV" , "(" , expression , "," , expression , ")"
+              | "MOD" , "(" , expression , "," , expression , ")"
+              | "POW" , "(" , expression , "," , expression , ")"
+              | "NEG" , "(" , expression , ")" ;
+
+comparison_op = "EQ" , "(" , expression , "," , expression , ")"
+              | "NEQ" , "(" , expression , "," , expression , ")"
+              | "LT" , "(" , expression , "," , expression , ")"
+              | "LTE" , "(" , expression , "," , expression , ")"
+              | "GT" , "(" , expression , "," , expression , ")"
+              | "GTE" , "(" , expression , "," , expression , ")" ;
+
+logical_op = "AND" , "(" , expression , "," , expression , ")"
+           | "OR" , "(" , expression , "," , expression , ")"
+           | "NOT" , "(" , expression , ")" ;
+
+string_op = "STR" , "." , string_operation ;
+string_operation = "CONCAT" , "(" , expression , "," , expression , ")"
+                 | "LENGTH" , "(" , expression , ")"
+                 | "SLICE" , "(" , expression , "," , expression , "," , expression , ")"
+                 | "SPLIT" , "(" , expression , "," , expression , ")"
+                 | "JOIN" , "(" , expression , "," , expression , ")" ;
+
+collection_op = "LIST" , "." , list_operation
+              | "MAP" , "." , map_operation
+              | "SET" , "." , set_operation ;
+
+list_operation = "APPEND" , "(" , expression , "," , expression , ")"
+               | "GET" , "(" , expression , "," , expression , ")"
+               | "LENGTH" , "(" , expression , ")"
+               | "MAP" , "(" , expression , "," , expression , ")"
+               | "FILTER" , "(" , expression , "," , expression , ")"
+               | "REDUCE" , "(" , expression , "," , expression , "," , expression , ")" ;
+
+map_operation = "GET" , "(" , expression , "," , expression , ")"
+              | "SET" , "(" , expression , "," , expression , "," , expression , ")"
+              | "HAS" , "(" , expression , "," , expression , ")" ;
+
+set_operation = "ADD" , "(" , expression , "," , expression , ")"
+              | "HAS" , "(" , expression , "," , expression , ")" ;
+
+(* ===== CONTROL FLOW ===== *)
+
+if_expression = "IF" , "(" , expression , "," , then_clause , [ "," , else_clause ] , ")" ;
+then_clause = "THEN" , ":" , expression ;
+else_clause = "ELSE" , ":" , expression ;
+
+match_expression = "MATCH" , "(" , expression , "," , "[" ,
+                   match_case , { "," , match_case } , [ "," , default_case ] ,
+                   "]" , ")" ;
+match_case = "CASE" , "(" , pattern , ")" , ":" , expression ;
+default_case = "DEFAULT" , ":" , expression ;
+
+pattern = literal_pattern
+        | type_pattern
+        | enum_pattern
+        | struct_pattern
+        | binding_pattern ;
+
+literal_pattern = literal ;
+type_pattern = type_expression ;
+enum_pattern = identifier , [ "(" , binding_pattern , ")" | "{" , field_pattern , { "," , field_pattern } , "}" ] ;
+struct_pattern = identifier , "{" , field_pattern , { "," , field_pattern } , "}" ;
+field_pattern = identifier , ":" , pattern ;
+binding_pattern = identifier ;
+
+(* ===== LOOPS ===== *)
+
+loop_expression = repeat_loop | while_loop | foreach_loop ;
+
+repeat_loop = "REPEAT" , "(" , expression , "," , body_clause , ")" ;
+while_loop = "WHILE" , "(" , expression , "," , body_clause , ")" ;
+foreach_loop = "FOR_EACH" , "(" , identifier , "IN" , expression , "," , body_clause , ")" ;
+
+body_clause = "BODY" , ":" , "[" , [ step , { "," , step } ] , "]" ;
+
+(* ===== ERROR HANDLING ===== *)
+
+try_expression = "TRY" , "(" , expression , "," , on_error_clause , ")" ;
+on_error_clause = "ON_ERROR" , ":" , expression ;
+
+validate_expression = "VALIDATE" , "(" , expression , "," , on_fail_clause , ")" ;
+on_fail_clause = "ON_FAIL" , ":" , expression ;
+
+(* ===== RESULT AND OPTIONAL ===== *)
+
+result_ok = "RESULT" , "." , "OK" , "(" , expression , ")" ;
+result_err = "RESULT" , "." , "ERR" , "(" , expression , ")" ;
+optional_some = "OPTIONAL" , "." , "SOME" , "(" , expression , ")" ;
+optional_none = "OPTIONAL" , "." , "NONE" ;
+
+(* ===== VARIABLE BINDING ===== *)
+
+set_expression = "SET" , "(" , identifier , "=" , expression , ")" ;
+update_expression = "UPDATE" , "(" , identifier , "=" , expression , ")" ;
+set_mut_expression = "SET_MUT" , "(" , identifier , "=" , expression , ")" ;
+
+(* ===== RETURN ===== *)
+
+return_expression = "RETURN" , expression ;
+
+(* ===== STRUCT INSTANTIATION ===== *)
+
+struct_instantiation = identifier , "{" , field_init , { "," , field_init } , "}" ;
+field_init = identifier , ":" , expression ;
+
+(* ===== ENUM INSTANTIATION ===== *)
+
+enum_instantiation = identifier , "." , identifier , [ enum_data ] ;
+enum_data = "(" , expression , ")"
+          | "{" , field_init , { "," , field_init } , "}" ;
+
+(* ===== VERIFY BLOCK ===== *)
+
+verify_block = "VERIFY" , "{" , steps_clause , "}" ;
+
+(* ===== ASYNC ===== *)
+
+await_expression = "AWAIT" , "(" , expression , ")" ;
+
+(* ===== LAMBDA ===== *)
+
+lambda_expression = "FUNC" , parameter_list , "->" , expression ;
+
+(* ===== BUILT-IN FUNCTIONS ===== *)
+
+uuid_generate = "UUID" , "." , "GENERATE" , "(" , ")" ;
+uuid_from_string = "UUID" , "." , "FROM_STRING" , "(" , expression , ")" ;
+
+int_from_string = "INT" , "." , "FROM_STRING" , "(" , expression , ")" ;
+float_from_string = "FLOAT" , "." , "FROM_STRING" , "(" , expression , ")" ;
+string_from_int = "STRING" , "." , "FROM_INT" , "(" , expression , ")" ;
+string_from_float = "STRING" , "." , "FROM_FLOAT" , "(" , expression , ")" ;
+
+(* ===== LEXICAL ELEMENTS ===== *)
+
+identifier = letter , { letter | digit | "_" } ;
+
+letter = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m"
+       | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z"
+       | "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M"
+       | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" ;
+
+digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+
+character = ? any Unicode code point except single quote and backslash ?
+          | escape_sequence ;
+
+string_character = ? any Unicode code point except double quote and backslash ?
+                 | escape_sequence ;
+
+escape_sequence = "\\" , ( "n" | "t" | "r" | "\\" | "'" | '"' | "0" )
+                | "\\u" , hex_digit , hex_digit , hex_digit , hex_digit ;
+
+hex_digit = digit | "a" | "b" | "c" | "d" | "e" | "f" | "A" | "B" | "C" | "D" | "E" | "F" ;
+
+(* ===== COMMENTS ===== *)
+
+comment = single_line_comment | multi_line_comment ;
+single_line_comment = "//" , { ? any character except newline ? } , newline ;
+multi_line_comment = "/*" , { ? any character ? } , "*/" ;
+
+(* ===== WHITESPACE ===== *)
+
+whitespace = " " | "\t" | "\n" | "\r" ;
+
+(* ===== END OF GRAMMAR ===== *)

@@ -1,0 +1,122 @@
+// Example 14: Async Streams
+
+DEF read_file_lines {
+  INPUT: (path:STRING)
+  OUTPUT: STREAM[STRING]
+  SIDE_EFFECTS: [FS.READ]
+  STEPS: [
+    RETURN FS.STREAM_LINES(path)
+  ]
+}
+
+DEF process_stream {
+  INPUT: (stream:STREAM[STRING])
+  OUTPUT: PROMISE[LIST[STRING]]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(results = []),
+    SET_MUT(continue = TRUE),
+    WHILE(continue, BODY: [
+      SET(next_promise = STREAM.NEXT(stream)),
+      SET(next_opt = AWAIT(next_promise)),
+      MATCH(next_opt, [
+        CASE(OPTIONAL.SOME(line)):
+          UPDATE(results = LIST.APPEND(results, line)),
+        CASE(OPTIONAL.NONE):
+          UPDATE(continue = FALSE)
+      ])
+    ]),
+    RETURN PROMISE.RESOLVE(results)
+  ]
+}
+
+DEF count_stream_items {
+  INPUT: (stream:STREAM[STRING])
+  OUTPUT: PROMISE[INT]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(count = 0),
+    SET_MUT(continue = TRUE),
+    WHILE(continue, BODY: [
+      SET(next_promise = STREAM.NEXT(stream)),
+      SET(next_opt = AWAIT(next_promise)),
+      MATCH(next_opt, [
+        CASE(OPTIONAL.SOME(item)):
+          UPDATE(count = ADD(count, 1)),
+        CASE(OPTIONAL.NONE):
+          UPDATE(continue = FALSE)
+      ])
+    ]),
+    RETURN PROMISE.RESOLVE(count)
+  ]
+}
+
+DEF filter_stream {
+  INPUT: (stream:STREAM[STRING], predicate:FUNC[STRING, BOOL])
+  OUTPUT: STREAM[STRING]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN STREAM.FILTER(stream, predicate)
+  ]
+}
+
+DEF map_stream {
+  INPUT: (stream:STREAM[STRING], func:FUNC[STRING, STRING])
+  OUTPUT: STREAM[STRING]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN STREAM.MAP(stream, func)
+  ]
+}
+
+DEF take_from_stream {
+  INPUT: (stream:STREAM[STRING], n:INT)
+  OUTPUT: PROMISE[LIST[STRING]]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(results = []),
+    SET_MUT(count = 0),
+    WHILE(LT(count, n), BODY: [
+      SET(next_promise = STREAM.NEXT(stream)),
+      SET(next_opt = AWAIT(next_promise)),
+      MATCH(next_opt, [
+        CASE(OPTIONAL.SOME(item)):
+          UPDATE(results = LIST.APPEND(results, item)),
+          UPDATE(count = ADD(count, 1)),
+        CASE(OPTIONAL.NONE):
+          UPDATE(count = n)
+      ])
+    ]),
+    RETURN PROMISE.RESOLVE(results)
+  ]
+}
+
+DEF stream_to_list {
+  INPUT: (stream:STREAM[INT])
+  OUTPUT: PROMISE[LIST[INT]]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET_MUT(results = []),
+    SET_MUT(continue = TRUE),
+    WHILE(continue, BODY: [
+      SET(next_promise = STREAM.NEXT(stream)),
+      SET(next_opt = AWAIT(next_promise)),
+      MATCH(next_opt, [
+        CASE(OPTIONAL.SOME(value)):
+          UPDATE(results = LIST.APPEND(results, value)),
+        CASE(OPTIONAL.NONE):
+          UPDATE(continue = FALSE)
+      ])
+    ]),
+    RETURN PROMISE.RESOLVE(results)
+  ]
+}
+
+DEF merge_streams {
+  INPUT: (stream1:STREAM[STRING], stream2:STREAM[STRING])
+  OUTPUT: STREAM[STRING]
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN STREAM.MERGE([stream1, stream2])
+  ]
+}

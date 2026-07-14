@@ -1,0 +1,55 @@
+// Example 1: Basic Math Operations
+
+DEF add {
+  INPUT: (a:INT, b:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN ADD(a, b)
+  ]
+}
+
+DEF multiply {
+  INPUT: (x:INT, y:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN MUL(x, y)
+  ]
+}
+
+DEF safe_divide {
+  INPUT: (numerator:INT, denominator:INT)
+  OUTPUT: RESULT[FLOAT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    IF(EQ(denominator, 0),
+      THEN: RETURN RESULT.ERR(ERROR(code="division_by_zero", message="Cannot divide by zero")),
+      ELSE: RETURN RESULT.OK(DIV(FLOAT.FROM_INT(numerator), FLOAT.FROM_INT(denominator)))
+    )
+  ]
+}
+
+DEF calculate_average {
+  INPUT: (numbers:LIST[INT])
+  OUTPUT: RESULT[FLOAT, ERROR]
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(length = LIST.LENGTH(numbers)),
+    IF(EQ(length, 0),
+      THEN: RETURN RESULT.ERR(ERROR(code="empty_list", message="Cannot calculate average of empty list")),
+      ELSE: NULL
+    ),
+    SET(sum = LIST.REDUCE(numbers, 0, (acc, n) -> ADD(acc, n))),
+    RETURN RESULT.OK(DIV(FLOAT.FROM_INT(sum), FLOAT.FROM_INT(length)))
+  ]
+}
+
+DEF power_of_two {
+  INPUT: (exponent:INT[0..63])
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN POW(2, exponent)
+  ]
+}
