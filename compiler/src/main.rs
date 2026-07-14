@@ -1,7 +1,7 @@
 //! KIRU-LANG Compiler CLI
 
 use clap::{Parser, Subcommand};
-use kiru_compiler::{compile_to_executable, compile_to_ir, error::format_error};
+use kiru_compiler::{compile_to_executable, compile_to_ir, error::format_error, run_source, Value};
 use std::fs;
 use std::path::PathBuf;
 use std::process;
@@ -49,7 +49,22 @@ enum Commands {
         #[arg(value_name = "FILE")]
         input: PathBuf,
     },
-    
+
+    /// Run a .kiru file with the built-in interpreter (no LLVM required)
+    Run {
+        /// Input .kiru file
+        #[arg(value_name = "FILE")]
+        input: PathBuf,
+
+        /// Entry function to execute
+        #[arg(short, long, default_value = "main")]
+        entry: String,
+
+        /// Integer arguments to pass to the entry function
+        #[arg(short, long, value_name = "INT", num_args = 0..)]
+        args: Vec<i64>,
+    },
+
     /// Show version information
     Version,
 }
@@ -72,6 +87,12 @@ fn main() {
         }
         Commands::Check { input } => {
             if let Err(e) = check_command(input) {
+                eprintln!("{}", e);
+                process::exit(1);
+            }
+        }
+        Commands::Run { input, entry, args } => {
+            if let Err(e) = run_command(input, entry, args) {
                 eprintln!("{}", e);
                 process::exit(1);
             }
@@ -133,6 +154,22 @@ fn ir_command(input: PathBuf, output: Option<PathBuf>) -> Result<(), String> {
             let formatted = format_error(&e, &source, filename);
             Err(formatted)
         }
+    }
+}
+
+fn run_command(input: PathBuf, entry: String, args: Vec<i64>) -> Result<(), String> {
+    let source = fs::read_to_string(&input)
+        .map_err(|e| format!("Failed to read file '{}': {}", input.display(), e))?;
+    let filename = input.to_str().unwrap_or("unknown");
+
+    let arg_vals: Vec<Value> = args.into_iter().map(Value::Int).collect();
+
+    match run_source(&source, filename, &entry, arg_vals) {
+        Ok(value) => {
+            println!("{}", value);
+            Ok(())
+        }
+        Err(e) => Err(format_error(&e, &source, filename)),
     }
 }
 

@@ -14,6 +14,60 @@ KIRU-LANG is a statically-typed, functional programming language designed specif
 
 ---
 
+## Compiler & Running Programs
+
+The `compiler/` directory contains a working Rust implementation of the KIRU
+toolchain. The front-end (lexer → parser → type/effect checks) and a
+**tree-walking interpreter** run with no external dependencies — you do **not**
+need LLVM installed to build or run programs.
+
+```bash
+cd compiler
+cargo build              # builds the compiler + `kiruc` CLI (no LLVM needed)
+cargo test               # 32 tests: lexer, parser, and interpreter
+
+# Run a program with the interpreter:
+cargo run -- run ../examples/runnable/factorial.kiru --entry fact --args 5
+#   -> 120
+cargo run -- run ../examples/runnable/fizzbuzz_classify.kiru
+#   -> 15 -> FizzBuzz / 9 -> Fizz / 10 -> Buzz / 7 -> 7 / done
+
+# Static-check a file without running it:
+cargo run -- check ../examples/runnable/factorial.kiru
+```
+
+### `kiruc` commands
+| Command | Description |
+|---------|-------------|
+| `kiruc run FILE [--entry NAME] [--args N...]` | Parse, check, and execute with the interpreter |
+| `kiruc check FILE` | Run all front-end checks, report errors, don't execute |
+| `kiruc ir FILE` | Emit LLVM IR (native backend is WIP — see below) |
+| `kiruc build FILE` | Native executable (WIP, requires the `llvm` feature) |
+
+### LLVM backend is opt-in
+Native code generation via `inkwell`/LLVM is gated behind a Cargo feature so the
+default toolchain builds anywhere:
+
+```bash
+cargo build --features llvm   # requires a system LLVM 17 install
+```
+
+### Interpreter support matrix
+Runnable today (see `examples/runnable/`):
+- ✅ `DEF` functions, recursion, and user-function calls
+- ✅ Builtin operators: `ADD SUB MUL DIV MOD POW NEG`, comparisons
+  (`EQ NEQ LT LTE GT GTE`), logic (`AND OR NOT`), plus `STR`, `LEN`, `PRINT`
+- ✅ `IF(cond, THEN:, ELSE:)`, `MATCH` (literal / identifier / `DEFAULT`)
+- ✅ `SET` / `SET_MUT` / `UPDATE`, `RETURN`, list literals, string concatenation
+- ✅ `STRUCT` construction and `SOME`/`NONE`/`OK`/`ERR` constructors
+
+Parsed and specified, but not yet fully executed (see the 20 spec examples in
+`examples/`): bracket generics (`RESULT[T, E]`), lambdas, dotted method calls
+(`LIST.REDUCE`, `FLOAT.FROM_INT`), range-constrained types (`INT[0..63]`), and
+the full effect system. These are the next implementation targets.
+
+---
+
 ## Key Features
 
 ### Execution Model
@@ -254,10 +308,11 @@ The `examples/` directory contains 20 complete programs demonstrating:
 ## Next Steps (Future Phases)
 
 ### Phase 2: Compiler Implementation
-- Lexer and parser
-- Type checker
-- Effect checker
-- LLVM IR code generation
+- ✅ Lexer and parser
+- ✅ Tree-walking interpreter (default execution backend)
+- 🚧 Type checker (pass-through scaffold in place)
+- 🚧 Effect checker (pass-through scaffold in place)
+- 🚧 LLVM IR code generation (opt-in `llvm` feature)
 
 ### Phase 3: Standard Library
 - Core data structures
@@ -317,5 +372,5 @@ For questions, suggestions, or discussions about KIRU-LANG, please open an issue
 ---
 
 **Version**: 1.0  
-**Status**: Phase 1 Complete — Specification, Grammar, Type System, Examples  
-**Next Phase**: Compiler Implementation
+**Status**: Phase 2 in progress — working lexer, parser, and interpreter (`cargo test`: 32 passing). Programs run today via `kiruc run`.  
+**Next Phase**: Type/effect checking and the LLVM native backend

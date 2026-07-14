@@ -80,7 +80,7 @@ fn test_lex_all_types() {
         ("UUID", TokenKind::Uuid),
         ("LIST", TokenKind::List),
         ("MAP", TokenKind::Map),
-        ("SET", TokenKind::SetType),
+        ("HASHSET", TokenKind::SetType),
         ("TUPLE", TokenKind::Tuple),
         ("OPTIONAL", TokenKind::Optional),
         ("RESULT", TokenKind::Result),

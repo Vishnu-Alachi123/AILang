@@ -9,7 +9,7 @@ use logos::Logos;
 pub use token::{Token, TokenKind};
 
 /// Lex source code into tokens
-pub fn lex(source: &str, filename: &str) -> Result<Vec<Token>> {
+pub fn lex(source: &str, _filename: &str) -> Result<Vec<Token>> {
     let mut lexer = TokenKind::lexer(source);
     let mut tokens = Vec::new();
     let mut line = 1;
@@ -53,10 +53,7 @@ pub fn lex(source: &str, filename: &str) -> Result<Vec<Token>> {
         
         match token_result {
             Ok(kind) => {
-                // Skip error tokens
-                if kind != TokenKind::Error {
-                    tokens.push(Token::new(kind, span, lexeme));
-                }
+                tokens.push(Token::new(kind, span, lexeme));
             }
             Err(_) => {
                 return Err(CompilerError::lexer_error(

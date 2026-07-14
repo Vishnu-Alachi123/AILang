@@ -1,24 +1,31 @@
-//! LLVM code generation for KIRU-LANG
+//! LLVM native code generation for KIRU-LANG.
+//!
+//! This is the optional backend (enabled with `--features llvm`, which pulls in
+//! `inkwell` and a system LLVM 17). It is still a work in progress. For running
+//! programs today, use the tree-walking [`crate::interpreter`], which is the
+//! default backend and needs no LLVM.
 
 use crate::error::{CompilerError, Result};
 use crate::effectchecker::VerifiedProgram;
 
-/// Generate LLVM IR from a verified program
-pub fn generate(program: VerifiedProgram) -> Result<String> {
-    // TODO: Implement LLVM code generation
-    // For now, return empty IR
-    Ok(String::from("; KIRU-LANG LLVM IR\n; TODO: Implement codegen\n"))
+/// Generate LLVM IR from a verified program (LLVM backend, WIP).
+pub fn generate(_program: VerifiedProgram) -> Result<String> {
+    // The LLVM backend is not implemented yet; the interpreter is the supported
+    // execution path. We still return a valid (empty) IR module header so that
+    // `kiruc ir` and `kiruc check` succeed end-to-end after all checks pass.
+    Ok(String::from(
+        "; KIRU-LANG LLVM IR\n; native codegen is WIP — use `kiruc run` (interpreter) to execute\n",
+    ))
 }
 
-/// Compile a verified program to an executable
+/// Compile a verified program to an executable (LLVM backend, WIP).
 pub fn compile_to_executable(
-    program: VerifiedProgram,
-    output_path: &str,
-    optimize: bool,
+    _program: VerifiedProgram,
+    _output_path: &str,
+    _optimize: bool,
 ) -> Result<()> {
-    // TODO: Implement compilation to executable
     Err(CompilerError::codegen_error(
-        "Compilation to executable not yet implemented",
+        "native executable output is not implemented yet — run programs with `kiruc run` (the interpreter backend)",
     ))
 }
 

@@ -1,0 +1,37 @@
+// Branching, SET bindings, string results, and MATCH — all interpreter-supported.
+//   kiruc run examples/runnable/fizzbuzz_classify.kiru --entry classify --args 15
+
+DEF divisible {
+  INPUT: (n:INT, d:INT)
+  OUTPUT: BOOL
+  SIDE_EFFECTS: []
+  STEPS: [ RETURN EQ(MOD(n, d), 0) ]
+}
+
+DEF classify {
+  INPUT: (n:INT)
+  OUTPUT: STRING
+  SIDE_EFFECTS: []
+  STEPS: [
+    SET(by3 = divisible(n, 3))
+    SET(by5 = divisible(n, 5))
+    RETURN IF(AND(by3, by5),
+      THEN: "FizzBuzz",
+      ELSE: IF(by3,
+        THEN: "Fizz",
+        ELSE: IF(by5, THEN: "Buzz", ELSE: STR(n))))
+  ]
+}
+
+DEF main {
+  INPUT: ()
+  OUTPUT: STRING
+  SIDE_EFFECTS: [IO.WRITE]
+  STEPS: [
+    PRINT("15 ->", classify(15))
+    PRINT("9  ->", classify(9))
+    PRINT("10 ->", classify(10))
+    PRINT("7  ->", classify(7))
+    RETURN "done"
+  ]
+}

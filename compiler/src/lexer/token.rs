@@ -134,7 +134,7 @@ pub enum TokenKind {
     List,
     #[token("MAP")]
     Map,
-    #[token("SET")]
+    #[token("HASHSET")]
     SetType,
     #[token("TUPLE")]
     Tuple,
@@ -271,10 +271,6 @@ pub enum TokenKind {
     
     // End of file
     Eof,
-    
-    // Error token
-    #[error]
-    Error,
 }
 
 impl TokenKind {
@@ -373,7 +369,6 @@ impl std::fmt::Display for TokenKind {
             TokenKind::StringLiteral => write!(f, "string literal"),
             TokenKind::CharLiteral => write!(f, "char literal"),
             TokenKind::Eof => write!(f, "end of file"),
-            TokenKind::Error => write!(f, "error"),
             _ => write!(f, "{:?}", self),
         }
     }

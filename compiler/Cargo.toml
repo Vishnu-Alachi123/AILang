@@ -6,9 +6,15 @@ authors = ["KIRU-LANG Team"]
 description = "Compiler for KIRU-LANG, an AI-optimized programming language"
 license = "MIT"
 
+[features]
+# LLVM native-codegen backend is opt-in: it requires a system LLVM 17 install.
+# The default build (lexer → parser → checkers → tree-walking interpreter) needs no LLVM.
+default = []
+llvm = ["dep:inkwell"]
+
 [dependencies]
-# LLVM bindings for code generation
-inkwell = { version = "0.4", features = ["llvm17-0"] }
+# LLVM bindings for the optional native-codegen backend (enable with --features llvm)
+inkwell = { version = "0.4", features = ["llvm17-0"], optional = true }
 
 # CLI argument parsing
 clap = { version = "4.5", features = ["derive"] }

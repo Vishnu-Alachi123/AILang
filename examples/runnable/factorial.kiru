@@ -1,0 +1,23 @@
+// Recursive factorial — runs on the KIRU tree-walking interpreter.
+//   kiruc run examples/runnable/factorial.kiru --entry fact --args 5   -> 120
+
+DEF fact {
+  INPUT: (n:INT)
+  OUTPUT: INT
+  SIDE_EFFECTS: []
+  STEPS: [
+    RETURN IF(LTE(n, 1),
+      THEN: 1,
+      ELSE: MUL(n, fact(SUB(n, 1))))
+  ]
+}
+
+DEF main {
+  INPUT: ()
+  OUTPUT: INT
+  SIDE_EFFECTS: [IO.WRITE]
+  STEPS: [
+    PRINT("factorial(6) =", fact(6))
+    RETURN fact(6)
+  ]
+}

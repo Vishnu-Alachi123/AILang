@@ -1,6 +1,5 @@
 //! Error types for the KIRU-LANG compiler
 
-use std::fmt;
 use thiserror::Error;
 
 /// Result type for compiler operations
@@ -137,7 +136,7 @@ fn format_error_with_context(
     message: &str,
     line: usize,
     column: usize,
-    span: Span,
+    _span: Span,
     source: &str,
     filename: &str,
 ) -> String {
